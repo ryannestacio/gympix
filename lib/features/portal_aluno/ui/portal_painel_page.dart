@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/widgets/whatsapp_icon.dart';
@@ -410,7 +411,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'assets/images/logo-gympix-pb.png',
+                AppConstants.logoDark,
                 height: 24,
                 cacheWidth: 64,
                 fit: BoxFit.contain,

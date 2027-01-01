@@ -6,6 +6,7 @@ import '../../features/auth/controllers/auth_controller.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/auth/ui/sign_out_confirmation_dialog.dart';
 import '../../features/relatorios/ui/widgets/report_export_sheet.dart';
+import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
 class AppShell extends ConsumerWidget {
@@ -34,7 +35,7 @@ class AppShell extends ConsumerWidget {
 
     final desktop = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final edge = BorderSide(color: scheme.outline, width: 1.5);
-    final brand = Text.rich(
+    final wordmark = Text.rich(
       TextSpan(
         children: [
           const TextSpan(text: 'Gym'),
@@ -52,6 +53,24 @@ class AppShell extends ConsumerWidget {
         letterSpacing: -0.7,
         color: desktop ? scheme.onSurface : Colors.white,
       ),
+    );
+    final brand = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          theme.brightness == Brightness.dark
+              ? AppConstants.logoDark
+              : AppConstants.logoColor,
+          width: 36,
+          height: 36,
+          cacheWidth: 108,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: FittedBox(fit: BoxFit.scaleDown, child: wordmark),
+        ),
+      ],
     );
     final links = List.generate(_items.length, (i) {
       final (icon, label, path) = _items[i];

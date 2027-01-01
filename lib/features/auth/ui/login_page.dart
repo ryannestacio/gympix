@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/whatsapp_icon.dart';
@@ -20,7 +21,6 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  static const _logoLightPath = 'assets/images/logo-gympix-colorida.png';
   static const _contactPhoneDigits = '5582982199052';
   static const _contactMessage =
       'Olá, Ryan! Tenho interesse em obter o app GymPix.';
@@ -347,7 +347,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   ),
                                   const SizedBox(height: 10),
                                   Image.asset(
-                                    _logoLightPath,
+                                    AppConstants.logoColor,
                                     height: 40,
                                     fit: BoxFit.contain,
                                     cacheWidth: 164,

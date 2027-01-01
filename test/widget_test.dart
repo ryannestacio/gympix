@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'package:gympix/core/constants/app_constants.dart';
 import 'package:gympix/features/alunos/models/aluno.dart';
 import 'package:gympix/features/alunos/providers/alunos_providers.dart';
 import 'package:gympix/features/auth/models/auth_access_state.dart';
@@ -59,6 +60,13 @@ void main() {
 
     expect(find.textContaining('GymPix'), findsWidgets);
     expect(find.textContaining('Resumo'), findsWidgets);
+    Finder logo(String path) => find.byWidgetPredicate((widget) {
+      if (widget is! Image) return false;
+      final provider = widget.image;
+      return (provider is ResizeImage ? provider.imageProvider : provider) ==
+          AssetImage(path);
+    });
+    expect(logo(AppConstants.logoColor), findsOneWidget);
 
     final first = tester.getCenter(find.text('Início'));
     final second = tester.getCenter(find.text('Alunos'));
@@ -73,5 +81,10 @@ void main() {
       greaterThan(tester.getCenter(find.text('Início')).dy),
     );
     expect(find.text('Exportar relatório'), findsOneWidget);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpAndSettle();
+    expect(logo(AppConstants.logoDark), findsOneWidget);
+    expect(find.text('Mensalidades vencidas'), findsOneWidget);
   });
 }

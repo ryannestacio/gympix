@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -182,7 +183,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                           ),
                         ),
                         child: Image.asset(
-                          'assets/images/logo-gympix-pb.png',
+                          AppConstants.logoDark,
                           fit: BoxFit.contain,
                           semanticLabel: 'Logo GymPix',
                         ),
