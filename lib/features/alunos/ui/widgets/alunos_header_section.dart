@@ -48,92 +48,50 @@ class AlunosHeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDesktop =
-        MediaQuery.sizeOf(context).width >= 900;
-
+    final theme = Theme.of(context);
+    final inset = MediaQuery.sizeOf(context).width < 600 ? 16.0 : 32.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.spacingLg,
-        AppTheme.spacingLg,
-        AppTheme.spacingLg,
-        AppTheme.spacingMd,
-      ),
+      padding: EdgeInsets.fromLTRB(inset, 24, inset, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: 12,
+            spacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  'Alunos',
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Alunos', style: theme.textTheme.headlineMedium),
+                  SyncStatusChip(isSyncing: isSyncing, lastSyncAt: lastSyncAt),
+                ],
               ),
-              if (pendingBillingCount > 0) ...[
-                FilledButton.tonalIcon(
-                  onPressed: onFilaCobranca,
-                  style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (pendingBillingCount > 0)
+                    OutlinedButton(
+                      onPressed: onFilaCobranca,
+                      child: Text('Cobrar ($pendingBillingCount)'),
                     ),
+                  IconButton.outlined(
+                    tooltip: 'Exportar relatórios (PDF e CSV)',
+                    onPressed: onExportPdf,
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
                   ),
-                  icon: const Icon(Icons.bolt_rounded, size: 18),
-                  label: Text('Cobrar ($pendingBillingCount)'),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Tooltip(
-                message: 'Exportar relatórios (PDF e CSV)',
-                child: Material(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                  child: InkWell(
-                    onTap: onExportPdf,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                    child: Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                        border: Border.all(color: scheme.outline),
-                      ),
-                      child: Icon(
-                        Icons.ios_share_rounded,
-                        size: 18,
-                        color: scheme.primary,
-                      ),
-                    ),
+                  FilledButton.icon(
+                    onPressed: openingForm ? null : onNovoAluno,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: Text(openingForm ? 'Abrindo...' : 'Novo aluno'),
                   ),
-                ),
+                ],
               ),
-              if (isDesktop) ...[
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                  onPressed: openingForm ? null : onNovoAluno,
-                  style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Novo aluno'),
-                ),
-              ],
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Cadastro, cobrança e status mensal em um só lugar.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppTheme.spacingSm),
-          SyncStatusChip(isSyncing: isSyncing, lastSyncAt: lastSyncAt),
-          const SizedBox(height: AppTheme.spacingMd),
+          const SizedBox(height: 16),
           BuscaOrdenacaoBar(
             controller: buscaController,
             busca: busca,
@@ -148,6 +106,7 @@ class AlunosHeaderSection extends StatelessWidget {
             counts: filtroCounts,
             onChanged: onFiltroChanged,
           ),
+          const Divider(thickness: 1.5),
         ],
       ),
     );
@@ -183,7 +142,9 @@ class BuscaOrdenacaoBar extends StatelessWidget {
             onChanged: onBuscaChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Buscar por nome, matrícula, telefone ou observação',
+              hintText: MediaQuery.sizeOf(context).width < 600
+                  ? 'Buscar aluno'
+                  : 'Buscar por nome, matrícula, telefone ou observação',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: busca.trim().isEmpty
                   ? null
@@ -222,7 +183,7 @@ class BuscaOrdenacaoBar extends StatelessWidget {
               )
               .toList(),
           child: Container(
-            height: 52,
+            height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: scheme.surface,
@@ -232,14 +193,16 @@ class BuscaOrdenacaoBar extends StatelessWidget {
             child: Row(
               children: [
                 Icon(Icons.swap_vert_rounded, color: scheme.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  ordenacaoLabel(ordenacao),
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                if (MediaQuery.sizeOf(context).width >= 600) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    ordenacaoLabel(ordenacao),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -314,64 +277,28 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final pillRadius = BorderRadius.circular(999);
-
-    return Material(
-      color: selected
-          ? scheme.primaryContainer.withValues(alpha: 0.72)
-          : scheme.surface,
-      borderRadius: pillRadius,
+    return Semantics(
+      selected: selected,
+      button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: pillRadius,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Container(
           decoration: BoxDecoration(
-            borderRadius: pillRadius,
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.outline,
-              width: selected ? 1.5 : 1,
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? scheme.primary : Colors.transparent,
+                width: 2,
+              ),
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-              ),
-              if (count != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? scheme.primary.withValues(alpha: 0.16)
-                        : scheme.outline.withValues(alpha: 0.35),
-                    borderRadius: pillRadius,
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: selected
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Text(
+            count == null ? label : '$label  $count',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -399,13 +326,8 @@ class SyncStatusChip extends StatelessWidget {
         : 'Atualizado às ${DateFormat('HH:mm').format(lastSyncAt!)}';
     final color = isSyncing ? scheme.primary : scheme.onSurfaceVariant;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.7)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -481,7 +403,9 @@ class EmptyAlunosState extends StatelessWidget {
           const SizedBox(height: AppTheme.spacingMd),
           OutlinedButton.icon(
             onPressed: onResetBusca,
-            style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+            style: OutlinedButton.styleFrom(
+              shape: const RoundedRectangleBorder(),
+            ),
             icon: const Icon(Icons.refresh_rounded),
             label: const Text('Limpar busca e filtros'),
           ),
@@ -512,7 +436,7 @@ class EmptyAlunosState extends StatelessWidget {
         const SizedBox(height: AppTheme.spacingMd),
         FilledButton.icon(
           onPressed: onAdd,
-          style: FilledButton.styleFrom(shape: const StadiumBorder()),
+          style: FilledButton.styleFrom(shape: const RoundedRectangleBorder()),
           icon: const Icon(Icons.add_rounded),
           label: const Text('Adicionar primeiro aluno'),
         ),

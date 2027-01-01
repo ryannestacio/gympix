@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:gympix/features/alunos/models/aluno.dart';
@@ -58,5 +59,19 @@ void main() {
 
     expect(find.textContaining('GymPix'), findsWidgets);
     expect(find.textContaining('Resumo'), findsWidgets);
+
+    final first = tester.getCenter(find.text('Início'));
+    final second = tester.getCenter(find.text('Alunos'));
+    expect(second.dx - first.dx, greaterThan(100));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1260, 780);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('Alunos')).dy,
+      greaterThan(tester.getCenter(find.text('Início')).dy),
+    );
+    expect(find.text('Exportar relatório'), findsOneWidget);
   });
 }

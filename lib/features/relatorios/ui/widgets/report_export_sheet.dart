@@ -23,9 +23,7 @@ class ReportExportSheet extends ConsumerStatefulWidget {
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radiusLg),
-        ),
+        borderRadius: BorderRadius.zero,
       ),
       builder: (context) => const ReportExportSheet(),
     );
@@ -124,9 +122,9 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final competenciaSelecionada = ref.watch(competenciaSelecionadaProvider);
-    final competenciaLabel = DateFormat('MM/yyyy').format(
-      competenciaSelecionada,
-    );
+    final competenciaLabel = DateFormat(
+      'MM/yyyy',
+    ).format(competenciaSelecionada);
 
     return SafeArea(
       top: false,
@@ -219,7 +217,7 @@ class _FormatSelector extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: isDark ? scheme.surfaceContainerLow : AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
         ),
@@ -271,7 +269,7 @@ class _FormatPill extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.zero,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -279,7 +277,7 @@ class _FormatPill extends StatelessWidget {
             color: selected
                 ? (isDark ? scheme.surfaceContainerHigh : Colors.white)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.zero,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

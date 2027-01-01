@@ -1,63 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
-
-class SettingsHeroCard extends StatelessWidget {
-  const SettingsHeroCard({super.key, required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppTheme.spacingLg),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            scheme.primaryContainer.withValues(alpha: 0.95),
-            scheme.primaryContainer.withValues(alpha: 0.70),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.20)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppTheme.spacingSm),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            ),
-            child: Icon(
-              Icons.settings_outlined,
-              size: 22,
-              color: scheme.primary,
-            ),
-          ),
-          const SizedBox(width: AppTheme.spacingSm),
-          Expanded(
-            child: Text(
-              title,
-              style: textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class ConfigSectionHeader extends StatelessWidget {
   const ConfigSectionHeader({
     super.key,
@@ -72,83 +15,40 @@ class ConfigSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: scheme.primaryContainer.withValues(alpha: 0.75),
-            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-          ),
-          child: Icon(icon, size: 18, color: scheme.primary),
-        ),
-        const SizedBox(width: AppTheme.spacingXs),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class ConfigSectionCard extends StatelessWidget {
-  const ConfigSectionCard({super.key, required this.child, this.accentColor});
-
-  final Widget child;
-  final Color? accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final resolvedAccent = accentColor ?? scheme.primary;
-
+    final theme = Theme.of(context);
     return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outline, width: 1.5),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Container(
-            width: double.infinity,
-            height: 4,
-            color: resolvedAccent.withValues(alpha: 0.85),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingLg - 4),
-            child: child,
+          Icon(icon, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                Text(subtitle, style: theme.textTheme.bodySmall),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class ConfigSectionCard extends StatelessWidget {
+  const ConfigSectionCard({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: child);
 }
 
 class ConfigThemeModeSwitch extends StatelessWidget {
@@ -183,83 +83,26 @@ class ConfigThemeModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final selectedBgColor = isDark
-        ? scheme.surfaceContainerHigh
-        : Colors.white;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerLow : AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
-        ),
-      ),
-      child: Row(
-        children: _items.map((item) {
-          final selected = item.mode == selectedMode;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => onChanged(item.mode),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeInOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? selectedBgColor : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                      border: selected
-                          ? Border.all(
-                              color: isDark
-                                  ? AppColors.hairlineDark
-                                  : AppColors.hairlineLight,
-                            )
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 15,
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant.withValues(alpha: 0.75),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          item.label,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                            color: selected
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant.withValues(
-                                    alpha: 0.75,
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final item in _items)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: selectedMode == item.mode
+                  ? scheme.primary
+                  : scheme.surface,
+              foregroundColor: selectedMode == item.mode
+                  ? scheme.onPrimary
+                  : scheme.onSurface,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
-          );
-        }).toList(),
-      ),
+            onPressed: () => onChanged(item.mode),
+            icon: Icon(item.icon, size: 16),
+            label: Text(item.label),
+          ),
+      ],
     );
   }
 }
@@ -358,63 +201,35 @@ class ConfigOptionTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingMd),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(AppTheme.spacingXs),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer.withValues(alpha: 0.65),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                  ),
-                  child: Icon(icon, size: 20, color: scheme.primary),
-                ),
-                const SizedBox(width: AppTheme.spacingSm),
+                Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
+                      Text(title, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 3),
                       subtitleWidget,
                     ],
                   ),
                 ),
-                const SizedBox(width: AppTheme.spacingSm),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant,
-                  size: 24,
-                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.chevron_right, size: 18),
               ],
             ),
           ),
         ),
-      ),
+        const Divider(),
+      ],
     );
   }
 }

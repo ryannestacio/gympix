@@ -9,12 +9,12 @@ class AppTheme {
 
   // --- Border Radius (`DESIGN.md` `rounded`) ---
   static const double radiusNone = 0;
-  static const double radiusXs = 8; // rounded.sm
-  static const double radiusSm = 10;
-  static const double radiusMd = 16;
-  static const double radiusLg = 16;
-  static const double radiusXl = 28; // rounded.xl (sheets, containers amplos)
-  static const double radiusFull = 9999; // rounded.full (pills, botões, badges)
+  static const double radiusXs = 0;
+  static const double radiusSm = 0;
+  static const double radiusMd = 0;
+  static const double radiusLg = 0;
+  static const double radiusXl = 0;
+  static const double radiusFull = 0;
 
   // --- Spacing (base 4px) ---
   static const double spacingXxs = 4;
@@ -25,9 +25,8 @@ class AppTheme {
   static const double spacingXl = 32;
   static const double spacingXxl = 48;
 
-  static const String fontFamily = 'Inter';
+  static const String fontFamily = 'Geist';
   static const List<String> fontFamilyFallback = [
-    'Aeonik Pro',
     '-apple-system',
     'BlinkMacSystemFont',
     'Segoe UI',
@@ -40,7 +39,7 @@ class AppTheme {
     const scheme = ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
-      primaryContainer: Color(0xFFEEEAFE),
+      primaryContainer: Color(0xFFEBEBED),
       onPrimaryContainer: AppColors.primaryDeep,
       secondary: AppColors.graphite,
       onSecondary: Colors.white,
@@ -50,7 +49,7 @@ class AppTheme {
       onSurface: AppColors.ink,
       onSurfaceVariant: AppColors.mute,
       surfaceContainerLow: AppColors.surfaceSoft,
-      surfaceContainerHighest: Color(0xFFEAEAEF),
+      surfaceContainerHighest: Color(0xFFE4E4E7),
       outline: AppColors.hairlineLight,
       outlineVariant: AppColors.hairlineLight,
       error: AppColors.accentDanger,
@@ -59,7 +58,7 @@ class AppTheme {
 
     return _buildTheme(
       scheme: scheme,
-      scaffoldBackground: AppColors.surfaceSoft,
+      scaffoldBackground: AppColors.canvasLight,
       ext: AppThemeExtensions.light,
       isDark: false,
     );
@@ -70,8 +69,8 @@ class AppTheme {
     const scheme = ColorScheme.dark(
       primary: AppColors.primaryBright,
       onPrimary: AppColors.canvasDark,
-      primaryContainer: Color(0xFF352D69),
-      onPrimaryContainer: Color(0xFFE4E6FF),
+      primaryContainer: Color(0xFF30343B),
+      onPrimaryContainer: Color(0xFFF4F4F5),
       secondary: AppColors.onDarkMuteOpaque,
       onSecondary: AppColors.canvasDark,
       secondaryContainer: AppColors.surfaceElevated,
@@ -111,9 +110,7 @@ class AppTheme {
         ? AppColors.hairlineDarkOpaque
         : AppColors.inputBorder;
 
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radiusSm),
-    );
+    const buttonShape = RoundedRectangleBorder();
     return ThemeData(
       dataTableTheme: DataTableThemeData(
         horizontalMargin: spacingMd,
@@ -133,6 +130,22 @@ class AppTheme {
         ),
       ),
       useMaterial3: true,
+      hoverColor: scheme.onSurface.withValues(alpha: 0.04),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(shape: buttonShape),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(shape: buttonShape, elevation: 0),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(shape: buttonShape),
+      ),
+      checkboxTheme: const CheckboxThemeData(shape: buttonShape),
+      datePickerTheme: DatePickerThemeData(
+        shape: buttonShape,
+        backgroundColor: scheme.surface,
+      ),
+      snackBarTheme: const SnackBarThemeData(shape: buttonShape),
       colorScheme: scheme,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
@@ -158,6 +171,7 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        isDense: true,
         filled: true,
         fillColor: isDark ? AppColors.surfaceElevated : AppColors.canvasLight,
         border: OutlineInputBorder(
@@ -170,7 +184,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accentYellow, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
@@ -211,19 +225,19 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          shape: const StadiumBorder(),
+          shape: buttonShape,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
         highlightElevation: 0,
-        shape: const StadiumBorder(),
+        shape: buttonShape,
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
       ),
       chipTheme: ChipThemeData(
-        shape: const StadiumBorder(),
+        shape: buttonShape,
         side: BorderSide(color: hairline),
         backgroundColor: isDark
             ? AppColors.surfaceElevated
@@ -245,9 +259,9 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusXl)),
+          borderRadius: BorderRadius.zero,
         ),
-        showDragHandle: true,
+        showDragHandle: false,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
@@ -287,29 +301,29 @@ class AppTheme {
       ),
       headlineLarge: TextStyle(
         fontSize: 28,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.19,
         letterSpacing: -0.32,
         color: onSurface,
       ),
       headlineMedium: TextStyle(
         fontFeatures: const [FontFeature.tabularFigures()],
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
         height: 1.2,
         letterSpacing: -0.24,
         color: onSurface,
       ),
       headlineSmall: TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.30,
         letterSpacing: -0.20,
         color: onSurface,
       ),
       titleLarge: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
         height: 1.30,
         letterSpacing: 0,
         color: onSurface,

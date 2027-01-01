@@ -69,9 +69,7 @@ class AlunoFormSheet extends StatefulWidget {
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radiusLg),
-        ),
+        borderRadius: BorderRadius.zero,
       ),
       builder: (context) {
         return AnimatedPadding(

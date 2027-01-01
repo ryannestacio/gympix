@@ -32,11 +32,14 @@ dependencies:
 
 flutter_launcher_icons:
   android: true
+  ios: true
+  image_path_ios: "assets/launcher/ios.png"
+  image_path_ios_dark_transparent: "assets/images/logo-gympix-pb.png"
   image_path: "assets/images/logo-gympix-colorida.png"
 
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#1C43B5"
   adaptive_icon_foreground: "assets/images/logo-gympix-colorida.png"
-  adaptive_icon_monochrome: "assets/images/logo-gympix-pb.png"
+  adaptive_icon_monochrome: "assets/launcher/monochrome.png"
 
 dev_dependencies:
   flutter_test:
@@ -50,9 +53,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Inter
+    - family: Geist
       fonts:
-        - asset: assets/fonts/Inter.ttf
+        - asset: assets/fonts/Geist.ttf
   assets:
-    - assets/fonts/OFL.txt
+    - assets/fonts/Geist-OFL.txt
     - assets/images/

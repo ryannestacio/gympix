@@ -28,9 +28,7 @@ class FilaCobrancaSheet extends ConsumerStatefulWidget {
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radiusLg),
-        ),
+        borderRadius: BorderRadius.zero,
       ),
       builder: (_) => FilaCobrancaSheet(alunos: alunos),
     );
@@ -68,7 +66,9 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Configure sua chave Pix em Ajustes antes de cobrar.'),
+            content: Text(
+              'Configure sua chave Pix em Ajustes antes de cobrar.',
+            ),
           ),
         );
         return;
@@ -115,7 +115,9 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Configure sua chave Pix em Ajustes antes de cobrar.'),
+            content: Text(
+              'Configure sua chave Pix em Ajustes antes de cobrar.',
+            ),
           ),
         );
         return;
@@ -192,7 +194,7 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
                       child: FilledButton(
                         onPressed: () => Navigator.of(context).pop(),
                         style: FilledButton.styleFrom(
-                          shape: const StadiumBorder(),
+                          shape: const RoundedRectangleBorder(),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         child: const Text('Concluir'),
@@ -240,13 +242,15 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
           children: [
             Text(
               'Fila rápida de cobrança',
-              style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.zero,
               ),
               child: Text(
                 '${_currentIndex + 1} de $total',
@@ -260,7 +264,7 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
         ),
         const SizedBox(height: 12),
         ClipRRect(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.zero,
           child: LinearProgressIndicator(
             value: (_currentIndex + 1) / total,
             minHeight: 6,
@@ -321,7 +325,7 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
               ? null
               : () => _enviarWhatsAppAtual(aluno),
           style: FilledButton.styleFrom(
-            shape: const StadiumBorder(),
+            shape: const RoundedRectangleBorder(),
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
           icon: _processing
@@ -342,7 +346,7 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
                     ? null
                     : () => _copiarCobrancaAtual(aluno),
                 style: OutlinedButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: const RoundedRectangleBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: const Icon(Icons.copy_rounded, size: 18),
@@ -354,7 +358,7 @@ class _FilaCobrancaSheetState extends ConsumerState<FilaCobrancaSheet> {
               child: TextButton.icon(
                 onPressed: _processing ? null : () => _avancar(enviado: false),
                 style: TextButton.styleFrom(
-                  shape: const StadiumBorder(),
+                  shape: const RoundedRectangleBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: const Icon(Icons.skip_next_rounded, size: 18),

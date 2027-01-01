@@ -146,7 +146,9 @@ class ConfigSheets {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: saving ? null : submit,
-                      style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                      style: FilledButton.styleFrom(
+                        shape: const RoundedRectangleBorder(),
+                      ),
                       icon: saving
                           ? const SizedBox(
                               width: 16,
@@ -276,7 +278,7 @@ class ConfigSheets {
                             return Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: ActionChip(
-                                shape: const StadiumBorder(),
+                                shape: const RoundedRectangleBorder(),
                                 label: Text('R\$ ${val.toStringAsFixed(0)}'),
                                 onPressed: () {
                                   mensalidadeController.text = valText;
@@ -292,7 +294,9 @@ class ConfigSheets {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: saving ? null : submit,
-                      style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                      style: FilledButton.styleFrom(
+                        shape: const RoundedRectangleBorder(),
+                      ),
                       icon: saving
                           ? const SizedBox(
                               width: 16,
@@ -499,7 +503,7 @@ class ConfigSheets {
                       child: FilledButton.icon(
                         onPressed: saving ? null : submit,
                         style: FilledButton.styleFrom(
-                          shape: const StadiumBorder(),
+                          shape: const RoundedRectangleBorder(),
                         ),
                         icon: saving
                             ? const SizedBox(
@@ -635,7 +639,9 @@ class ConfigSheets {
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: saving ? null : submit,
-                      style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                      style: FilledButton.styleFrom(
+                        shape: const RoundedRectangleBorder(),
+                      ),
                       child: saving
                           ? const SizedBox(
                               height: 20,
@@ -677,7 +683,8 @@ class ConfigSheets {
             Future<void> submit() async {
               if (saving) return;
               final digits = phoneController.text.replaceAll(RegExp(r'\D'), '');
-              if (digits.isNotEmpty && (digits.length < 10 || digits.length > 13)) {
+              if (digits.isNotEmpty &&
+                  (digits.length < 10 || digits.length > 13)) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Informe um WhatsApp válido com DDD.'),
@@ -748,7 +755,9 @@ class ConfigSheets {
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: saving ? null : submit,
-                    style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                    style: FilledButton.styleFrom(
+                      shape: const RoundedRectangleBorder(),
+                    ),
                     child: saving
                         ? const SizedBox(
                             height: 20,
@@ -825,7 +834,8 @@ class ConfigSheets {
         color = scheme.primary;
       case 'aleatoria':
         icon = Icons.vpn_key_outlined;
-        label = 'Tipo detectado: Chave Aleatória EVP (Gerará QR Code estático).';
+        label =
+            'Tipo detectado: Chave Aleatória EVP (Gerará QR Code estático).';
         color = scheme.primary;
       default:
         icon = Icons.warning_amber_rounded;

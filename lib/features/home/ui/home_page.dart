@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 import '../../alunos/models/aluno.dart';
@@ -24,7 +22,6 @@ class HomePage extends ConsumerWidget {
     symbol: 'R\$',
     decimalDigits: 0,
   );
-  static final DateFormat _headerMonthFormatter = DateFormat('MM/yyyy');
 
   void _navigateToAlunosWithFilter(
     BuildContext context,
@@ -55,12 +52,6 @@ class HomePage extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final ext = AppThemeExtensions.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isDesktopShell = MediaQuery.sizeOf(context).width >= 900;
-    final logoPath = isDark
-        ? 'assets/images/logo-gympix-pb.png'
-        : 'assets/images/logo-gympix-colorida.png';
-
     final onboardingReady =
         pixAsync.hasValue && mensalidadeAsync.hasValue && slugAsync.hasValue;
     final hasPix = (pixAsync.value ?? '').trim().isNotEmpty;
@@ -69,239 +60,178 @@ class HomePage extends ConsumerWidget {
     final showOnboarding =
         onboardingReady && (!hasPix || !hasMensalidade || !hasSlug);
 
-    final statCards = <Widget>[
-      DashboardStatCard(
-        label: 'Alunos ativos',
-        value: '${stats.totalAlunos}',
-        icon: Icons.people_outline_rounded,
-        color: scheme.primary,
-        index: 0,
-        onTap: () =>
-            _navigateToAlunosWithFilter(context, ref, AlunoFiltro.todos),
-      ),
-      DashboardStatCard(
-        label: 'Recebido no mês',
-        value: _formatMoney(stats.recebidoMes),
-        icon: Icons.trending_up_rounded,
-        color: ext.success,
-        index: 1,
-        onTap: () =>
-            _navigateToAlunosWithFilter(context, ref, AlunoFiltro.pagos),
-      ),
-      DashboardStatCard(
-        label: 'Pendentes',
-        value: '${stats.pendentes}',
-        icon: Icons.schedule_rounded,
-        color: ext.warning,
-        index: 2,
-        onTap: () =>
-            _navigateToAlunosWithFilter(context, ref, AlunoFiltro.pendentes),
-      ),
-      DashboardStatCard(
-        label: 'Atrasados',
-        value: '${stats.atrasados}',
-        icon: Icons.warning_amber_rounded,
-        color: scheme.error,
-        index: 3,
-        onTap: () =>
-            _navigateToAlunosWithFilter(context, ref, AlunoFiltro.atrasados),
-      ),
-      DashboardStatCard(
-        label: 'Em aberto total',
-        value: _formatMoney(stats.emAbertoAcumulado),
-        icon: Icons.account_balance_wallet_outlined,
-        color: ext.warning,
-        index: 4,
-        onTap: () =>
-            _navigateToAlunosWithFilter(context, ref, AlunoFiltro.atrasados),
-      ),
-      DashboardStatCard(
-        label: 'Previsto',
-        caption:
-            '${stats.inadimplenciaPercent.toStringAsFixed(0)}% de inadimplência',
-        value: _formatMoney(stats.previstoMes),
-        icon: Icons.assessment_outlined,
-        color: scheme.secondary,
-        index: 5,
-      ),
-    ];
-
+    final inset = MediaQuery.sizeOf(context).width < 600 ? 16.0 : 32.0;
     return Scaffold(
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.spacingLg,
-                  AppTheme.spacingLg,
-                  AppTheme.spacingLg,
-                  AppTheme.spacingSm,
-                ),
-                child: Row(
-                  children: [
-                    if (!isDesktopShell) ...[
-                      Container(
-                        width: 54,
-                        height: 54,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: scheme.surface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: scheme.outline.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Image.asset(
-                          logoPath,
-                          fit: BoxFit.contain,
-                          cacheWidth: 128,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                      ),
-                      const SizedBox(width: AppTheme.spacingMd),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppConstants.appName,
-                            style: textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Dashboard financeiro da academia',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (vencidos.isNotEmpty)
-                      FilledButton.tonalIcon(
-                        onPressed: () =>
-                            FilaCobrancaSheet.show(context, alunos: vencidos),
-                        style: FilledButton.styleFrom(
-                          shape: const StadiumBorder(),
-                        ),
-                        icon: const Icon(Icons.bolt_rounded, size: 18),
-                        label: Text('Cobrar (${vencidos.length})'),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.spacingLg,
-                ),
-                child: Column(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(inset, 24, inset, 36),
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 12,
+              children: [
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (showOnboarding) ...[
-                      const SizedBox(height: AppTheme.spacingSm),
-                      _OnboardingChecklistCard(
-                        hasPix: hasPix,
-                        hasMensalidade: hasMensalidade,
-                        hasSlug: hasSlug,
-                        onOpenConfig: () => context.go('/config'),
-                      ),
-                    ],
-                    const SizedBox(height: AppTheme.spacingMd),
-                    Wrap(
-                      spacing: AppTheme.spacingSm,
-                      runSpacing: AppTheme.spacingSm,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'Resumo do mês (${_headerMonthFormatter.format(competenciaSelecionada)})',
-                          style: textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        _CompetenciaSelector(
-                          competencia: competenciaSelecionada,
-                          onChanged: (value) => ref
-                              .read(competenciaSelecionadaProvider.notifier)
-                              .select(value),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.spacingMd),
-                    DashboardStatsGrid(children: statCards),
-                    const SizedBox(height: AppTheme.spacingLg),
-                    Text(
-                      'Vencimentos e Pendências',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: AppTheme.spacingSm),
-                    _AlertSectionCard(
-                      title: 'Vencidos / Atrasados',
-                      subtitle: vencidos.isEmpty
-                          ? 'Nenhum aluno em atraso'
-                          : '${vencidos.length} aluno(s) com parcelas vencidas',
-                      icon: Icons.warning_amber_rounded,
-                      color: scheme.error,
-                      onTap: () {
-                        AlunosListPopupSheet.show(
-                          context,
-                          title: 'Alunos Vencidos',
-                          alunos: vencidos,
-                        );
-                      },
-                    ),
-                    const SizedBox(height: AppTheme.spacingSm),
-                    _AlertSectionCard(
-                      title: 'Vencimentos próximos (7 dias)',
-                      subtitle: proximos.isEmpty
-                          ? 'Nenhum vencimento nos próximos 7 dias'
-                          : '${proximos.length} aluno(s) vencendo em breve',
-                      icon: Icons.schedule_rounded,
-                      color: ext.warning,
-                      onTap: () {
-                        AlunosListPopupSheet.show(
-                          context,
-                          title: 'Vencimentos Próximos',
-                          alunos: proximos,
-                        );
-                      },
-                    ),
-                    const SizedBox(height: AppTheme.spacingLg),
-                    Text(
-                      'Atalhos rápidos',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: AppTheme.spacingSm),
-                    _ActionTile(
-                      icon: Icons.people_alt_outlined,
-                      title: 'Gerenciar alunos',
-                      subtitle: 'Cadastrar, editar e cobrar mensalidades',
-                      onTap: () => context.go('/alunos'),
-                    ),
-                    const SizedBox(height: AppTheme.spacingXs + 2),
-                    _ActionTile(
-                      icon: Icons.ios_share_rounded,
-                      title: 'Exportar relatórios (PDF e CSV)',
-                      subtitle:
-                          'Balanço mensal, competências e ficha cadastral',
-                      onTap: () => ReportExportSheet.show(context),
-                    ),
-                    SizedBox(height: isDesktopShell ? 36 : 104),
+                    Text('Financeiro', style: textTheme.bodySmall),
+                    Text('Resumo do mês', style: textTheme.headlineMedium),
                   ],
                 ),
-              ),
+                _CompetenciaSelector(
+                  competencia: competenciaSelecionada,
+                  onChanged: (value) => ref
+                      .read(competenciaSelecionadaProvider.notifier)
+                      .select(value),
+                ),
+              ],
             ),
+            if (showOnboarding) ...[
+              const SizedBox(height: 16),
+              _OnboardingChecklistCard(
+                hasPix: hasPix,
+                hasMensalidade: hasMensalidade,
+                hasSlug: hasSlug,
+                onOpenConfig: () => context.go('/config'),
+              ),
+            ],
+            const SizedBox(height: 20),
+            DashboardStatsGrid(
+              children: [
+                DashboardMetric(
+                  label: 'Alunos ativos',
+                  value: '${stats.totalAlunos}',
+                  color: scheme.primary,
+                  onTap: () => _navigateToAlunosWithFilter(
+                    context,
+                    ref,
+                    AlunoFiltro.todos,
+                  ),
+                ),
+                DashboardMetric(
+                  label: 'Pendentes',
+                  value: '${stats.pendentes}',
+                  color: ext.warning,
+                  onTap: () => _navigateToAlunosWithFilter(
+                    context,
+                    ref,
+                    AlunoFiltro.pendentes,
+                  ),
+                ),
+                DashboardMetric(
+                  label: 'Atrasados',
+                  value: '${stats.atrasados}',
+                  color: stats.atrasados == 0 ? scheme.onSurface : scheme.error,
+                  onTap: () => _navigateToAlunosWithFilter(
+                    context,
+                    ref,
+                    AlunoFiltro.atrasados,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            DashboardStatsGrid(
+              financial: true,
+              children: [
+                DashboardMetric(
+                  label: 'Previsto',
+                  caption:
+                      '${stats.inadimplenciaPercent.toStringAsFixed(0)}% de inadimplência',
+                  value: _formatMoney(stats.previstoMes),
+                  color: scheme.secondary,
+                ),
+                DashboardMetric(
+                  label: 'Recebido no mês',
+                  value: _formatMoney(stats.recebidoMes),
+                  color: ext.success,
+                  onTap: () => _navigateToAlunosWithFilter(
+                    context,
+                    ref,
+                    AlunoFiltro.pagos,
+                  ),
+                ),
+                DashboardMetric(
+                  label: 'Em aberto total',
+                  value: _formatMoney(stats.emAbertoAcumulado),
+                  color: scheme.onSurface,
+                  onTap: () => _navigateToAlunosWithFilter(
+                    context,
+                    ref,
+                    AlunoFiltro.atrasados,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Text('Vencimentos', style: textTheme.titleMedium),
+                if (vencidos.isNotEmpty)
+                  FilledButton.icon(
+                    onPressed: () =>
+                        FilaCobrancaSheet.show(context, alunos: vencidos),
+                    icon: const Icon(Icons.qr_code_2, size: 16),
+                    label: Text('Cobrar (${vencidos.length})'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Divider(thickness: 1.5),
+            _DashboardRow(
+              title: 'Mensalidades vencidas',
+              subtitle: vencidos.isEmpty
+                  ? 'Nenhum aluno em atraso'
+                  : '${vencidos.length} aluno(s) com parcelas vencidas',
+              icon: Icons.warning_amber_rounded,
+              color: vencidos.isEmpty ? scheme.onSurfaceVariant : scheme.error,
+              onTap: () {
+                AlunosListPopupSheet.show(
+                  context,
+                  title: 'Alunos Vencidos',
+                  alunos: vencidos,
+                );
+              },
+            ),
+            const Divider(),
+            _DashboardRow(
+              title: 'Próximos 7 dias',
+              subtitle: proximos.isEmpty
+                  ? 'Nenhum vencimento nos próximos 7 dias'
+                  : '${proximos.length} aluno(s) vencendo em breve',
+              icon: Icons.schedule_rounded,
+              color: proximos.isEmpty ? scheme.onSurfaceVariant : ext.warning,
+              onTap: () {
+                AlunosListPopupSheet.show(
+                  context,
+                  title: 'Vencimentos Próximos',
+                  alunos: proximos,
+                );
+              },
+            ),
+
+            const Divider(thickness: 1.5),
+            const SizedBox(height: 24),
+            Text('Ações', style: textTheme.titleMedium),
+            const SizedBox(height: 10),
+            const Divider(thickness: 1.5),
+            _DashboardRow(
+              icon: Icons.people_outline,
+              title: 'Gerenciar alunos',
+              onTap: () => context.go('/alunos'),
+            ),
+            const Divider(),
+            _DashboardRow(
+              icon: Icons.file_download_outlined,
+              title: 'Exportar relatórios (PDF e CSV)',
+              onTap: () => ReportExportSheet.show(context),
+            ),
+            const Divider(thickness: 1.5),
           ],
         ),
       ),
@@ -346,19 +276,21 @@ class _OnboardingChecklistCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, color: scheme.primary, size: 20),
+              Icon(Icons.checklist, color: scheme.primary, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Configure sua academia ($completed/3)',
                   style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               TextButton(
                 onPressed: onOpenConfig,
-                style: TextButton.styleFrom(shape: const StadiumBorder()),
+                style: TextButton.styleFrom(
+                  shape: const RoundedRectangleBorder(),
+                ),
                 child: const Text('Configurar'),
               ),
             ],
@@ -368,17 +300,17 @@ class _OnboardingChecklistCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _OnboardingPill(
+              _OnboardingItem(
                 label: 'Chave Pix',
                 done: hasPix,
                 doneColor: ext.success,
               ),
-              _OnboardingPill(
+              _OnboardingItem(
                 label: 'Mensalidade padrão',
                 done: hasMensalidade,
                 doneColor: ext.success,
               ),
-              _OnboardingPill(
+              _OnboardingItem(
                 label: 'Link do Portal (@slug)',
                 done: hasSlug,
                 doneColor: ext.success,
@@ -391,8 +323,8 @@ class _OnboardingChecklistCard extends StatelessWidget {
   }
 }
 
-class _OnboardingPill extends StatelessWidget {
-  const _OnboardingPill({
+class _OnboardingItem extends StatelessWidget {
+  const _OnboardingItem({
     required this.label,
     required this.done,
     required this.doneColor,
@@ -409,7 +341,7 @@ class _OnboardingPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: done ? doneColor.withValues(alpha: 0.45) : scheme.outline,
         ),
@@ -443,7 +375,7 @@ class _CompetenciaSelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  static final DateFormat _monthYearFormatter = DateFormat('MMM/yyyy', 'pt_BR');
+  static final DateFormat _monthYearFormatter = DateFormat('MMM yyyy', 'pt_BR');
 
   final DateTime competencia;
   final ValueChanged<DateTime> onChanged;
@@ -459,10 +391,10 @@ class _CompetenciaSelector extends StatelessWidget {
         competencia.month == mesAtual.month;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: scheme.outline.withValues(alpha: 0.5)),
       ),
       child: Row(
@@ -553,81 +485,59 @@ List<Aluno> _obterVencimentosProximos(List<Aluno> alunos) {
   return list;
 }
 
-class _AlertSectionCard extends StatelessWidget {
-  const _AlertSectionCard({
+class _DashboardRow extends StatelessWidget {
+  const _DashboardRow({
     required this.title,
-    required this.subtitle,
     required this.icon,
-    required this.color,
     required this.onTap,
+    this.subtitle,
+    this.color,
   });
-
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final IconData icon;
-  final Color color;
+  final Color? color;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppTheme.spacingSm),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                  ),
-                  child: Icon(icon, color: color, size: 24),
-                ),
-                const SizedBox(width: AppTheme.spacingMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant,
-                  size: 24,
-                ),
-              ],
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: color ?? theme.colorScheme.onSurfaceVariant,
+              size: 18,
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 3,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(subtitle!, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );
@@ -656,11 +566,7 @@ class AlunosListPopupSheet extends ConsumerWidget {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radiusLg),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       builder: (context) => AlunosListPopupSheet(title: title, alunos: alunos),
     );
   }
@@ -694,7 +600,7 @@ class AlunosListPopupSheet extends ConsumerWidget {
                         Text(
                           title,
                           style: textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: scheme.onSurface,
                           ),
                         ),
@@ -715,7 +621,7 @@ class AlunosListPopupSheet extends ConsumerWidget {
                         FilaCobrancaSheet.show(context, alunos: alunos);
                       },
                       style: FilledButton.styleFrom(
-                        shape: const StadiumBorder(),
+                        shape: const RoundedRectangleBorder(),
                       ),
                       icon: const Icon(Icons.bolt_rounded, size: 18),
                       label: const Text('Cobrar em fila'),
@@ -753,88 +659,6 @@ class AlunosListPopupSheet extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.spacingMd,
-              vertical: AppTheme.spacingMd,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppTheme.spacingSm),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                  ),
-                  child: Icon(icon, color: scheme.primary, size: 22),
-                ),
-                const SizedBox(width: AppTheme.spacingMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant,
-                  size: 24,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

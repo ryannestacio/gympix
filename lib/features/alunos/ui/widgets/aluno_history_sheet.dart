@@ -17,7 +17,8 @@ class HistoricoAlunoSheet extends ConsumerStatefulWidget {
   final Aluno aluno;
 
   @override
-  ConsumerState<HistoricoAlunoSheet> createState() => _HistoricoAlunoSheetState();
+  ConsumerState<HistoricoAlunoSheet> createState() =>
+      _HistoricoAlunoSheetState();
 }
 
 class _HistoricoAlunoSheetState extends ConsumerState<HistoricoAlunoSheet> {
@@ -72,8 +73,8 @@ class _HistoricoAlunoSheetState extends ConsumerState<HistoricoAlunoSheet> {
     final itens = _competenciaSelecionada == 'todas'
         ? historicoCompleto
         : historicoCompleto
-            .where((item) => item.competencia == _competenciaSelecionada)
-            .toList();
+              .where((item) => item.competencia == _competenciaSelecionada)
+              .toList();
 
     final listCompetencias =
         historicoCompleto.map((item) => item.competencia).toSet().toList()
@@ -229,7 +230,7 @@ class _HistoricoAlunoSheetState extends ConsumerState<HistoricoAlunoSheet> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: statusColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(999),
+                                  borderRadius: BorderRadius.zero,
                                 ),
                                 child: Text(
                                   p.statusLabel.toUpperCase(),
@@ -580,16 +581,17 @@ class AdicionarCompetenciaSheet extends StatefulWidget {
   final Aluno aluno;
 
   @override
-  State<AdicionarCompetenciaSheet> createState() => _AdicionarCompetenciaSheetState();
+  State<AdicionarCompetenciaSheet> createState() =>
+      _AdicionarCompetenciaSheetState();
 }
 
 class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
   final _formKey = GlobalKey<FormState>();
-  
+
   late int _mes;
   late int _ano;
   PagamentoStatus _status = PagamentoStatus.atrasado;
-  
+
   late final _valorController = TextEditingController(
     text: formatBrl(widget.aluno.mensalidade),
   );
@@ -618,7 +620,10 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
     final theme = Theme.of(context);
     final isPago = _status == PagamentoStatus.pago;
 
-    final anosDisponiveis = List.generate(4, (index) => DateTime.now().year - index);
+    final anosDisponiveis = List.generate(
+      4,
+      (index) => DateTime.now().year - index,
+    );
 
     final mesesNomes = [
       'Janeiro',
@@ -645,7 +650,9 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
           children: [
             Text(
               'Lançar competência anterior',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: AppTheme.spacingSm),
             Text(
@@ -653,7 +660,7 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: AppTheme.spacingMd),
-            
+
             Row(
               children: [
                 Expanded(
@@ -691,7 +698,7 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
               ],
             ),
             const SizedBox(height: AppTheme.spacingSm),
-            
+
             Row(
               children: [
                 Expanded(
@@ -699,9 +706,18 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                     value: _status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: const [
-                      DropdownMenuItem(value: PagamentoStatus.pago, child: Text('Pago')),
-                      DropdownMenuItem(value: PagamentoStatus.pendente, child: Text('Pendente')),
-                      DropdownMenuItem(value: PagamentoStatus.atrasado, child: Text('Atrasado')),
+                      DropdownMenuItem(
+                        value: PagamentoStatus.pago,
+                        child: Text('Pago'),
+                      ),
+                      DropdownMenuItem(
+                        value: PagamentoStatus.pendente,
+                        child: Text('Pendente'),
+                      ),
+                      DropdownMenuItem(
+                        value: PagamentoStatus.atrasado,
+                        child: Text('Atrasado'),
+                      ),
                     ],
                     onChanged: (v) {
                       if (v != null) setState(() => _status = v);
@@ -724,7 +740,7 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                 ),
               ],
             ),
-            
+
             if (isPago) ...[
               const SizedBox(height: AppTheme.spacingSm),
               OutlinedButton.icon(
@@ -747,7 +763,9 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                   });
                 },
                 icon: const Icon(Icons.event_outlined),
-                label: Text('Data: ${DateFormat('dd/MM/yyyy').format(_pagoEm)}'),
+                label: Text(
+                  'Data: ${DateFormat('dd/MM/yyyy').format(_pagoEm)}',
+                ),
               ),
               const SizedBox(height: AppTheme.spacingSm),
               TextFormField(
@@ -768,68 +786,93 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                 ),
               ),
             ],
-            
+
             const SizedBox(height: AppTheme.spacingMd),
-            
+
             Consumer(
               builder: (context, ref, _) {
                 return FilledButton(
                   onPressed: () async {
                     if (!_formKey.currentState!.validate()) return;
-                    final valor = parseBrlCurrency(_valorController.text.trim());
+                    final valor = parseBrlCurrency(
+                      _valorController.text.trim(),
+                    );
                     if (valor == null || valor <= 0) return;
-                    
+
                     final compStr = '$_ano-${_mes.toString().padLeft(2, '0')}';
-                    
+
                     if (widget.aluno.pagamentos.containsKey(compStr)) {
                       final overwrite = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: const Text('Competência já existe'),
-                          content: Text('A competência $compStr já possui um registro. Deseja sobrescrevê-la?'),
+                          content: Text(
+                            'A competência $compStr já possui um registro. Deseja sobrescrevê-la?',
+                          ),
                           actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Não')),
-                            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sim')),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Não'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Sim'),
+                            ),
                           ],
                         ),
                       );
                       if (overwrite != true) return;
                     }
-                    
+
                     if (!context.mounted) return;
                     Navigator.of(context).pop();
-                    
+
                     try {
-                      await ref.read(alunosActionsControllerProvider).registrarCompetenciaAvulsa(
-                        aluno: widget.aluno,
-                        competencia: compStr,
-                        status: _status,
-                        valor: valor,
-                        pagoEm: isPago ? _pagoEm : null,
-                        comprovanteUrl: isPago && _comprovanteController.text.trim().isNotEmpty 
-                            ? _comprovanteController.text.trim() 
-                            : null,
-                        observacao: isPago && _obsController.text.trim().isNotEmpty 
-                            ? forceFirstLetterUppercase(_obsController.text.trim()) 
-                            : null,
-                      );
-                      
+                      await ref
+                          .read(alunosActionsControllerProvider)
+                          .registrarCompetenciaAvulsa(
+                            aluno: widget.aluno,
+                            competencia: compStr,
+                            status: _status,
+                            valor: valor,
+                            pagoEm: isPago ? _pagoEm : null,
+                            comprovanteUrl:
+                                isPago &&
+                                    _comprovanteController.text
+                                        .trim()
+                                        .isNotEmpty
+                                ? _comprovanteController.text.trim()
+                                : null,
+                            observacao:
+                                isPago && _obsController.text.trim().isNotEmpty
+                                ? forceFirstLetterUppercase(
+                                    _obsController.text.trim(),
+                                  )
+                                : null,
+                          );
+
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Competência $compStr lançada com sucesso.')),
+                          SnackBar(
+                            content: Text(
+                              'Competência $compStr lançada com sucesso.',
+                            ),
+                          ),
                         );
                       }
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Erro ao lançar competência: $e')),
+                          SnackBar(
+                            content: Text('Erro ao lançar competência: $e'),
+                          ),
                         );
                       }
                     }
                   },
                   child: const Text('Lançar Competência'),
                 );
-              }
+              },
             ),
           ],
         ),

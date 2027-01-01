@@ -128,7 +128,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ),
       focusedBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(color: AppColors.accentYellow, width: 1.5),
       ),
       errorBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.zero,
@@ -162,10 +162,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
             title: const Text(
               'Recuperar senha',
-              style: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
             ),
             content: Form(
               key: dialogFormKey,
@@ -183,16 +180,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     keyboardType: TextInputType.emailAddress,
                     autofocus: true,
                     style: const TextStyle(fontSize: 15, color: _ink),
-                    decoration: _inputDecoration(
-                      hintText: 'seuemail@exemplo.com',
-                    ).copyWith(
-                      labelText: 'Email',
-                      labelStyle: const TextStyle(
-                        color: _ink,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
+                    decoration:
+                        _inputDecoration(
+                          hintText: 'seuemail@exemplo.com',
+                        ).copyWith(
+                          labelText: 'Email',
+                          labelStyle: const TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
+                        ),
                     validator: (value) {
                       final email = value?.trim() ?? '';
                       if (email.isEmpty) return 'Informe seu email.';
@@ -219,9 +217,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               TextButton(
                 onPressed: () {
                   if (dialogFormKey.currentState?.validate() ?? false) {
-                    Navigator.of(dialogCtx).pop(
-                      resetEmailController.text.trim(),
-                    );
+                    Navigator.of(
+                      dialogCtx,
+                    ).pop(resetEmailController.text.trim());
                   }
                 },
                 style: TextButton.styleFrom(
@@ -248,9 +246,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!currentState.hasError) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Link de redefinição enviado para $confirmedEmail.',
-          ),
+          content: Text('Link de redefinição enviado para $confirmedEmail.'),
         ),
       );
     }
@@ -279,9 +275,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           from = null;
         }
         final target =
-            (from != null &&
-                from.startsWith('/') &&
-                !from.startsWith('/login'))
+            (from != null && from.startsWith('/') && !from.startsWith('/login'))
             ? from
             : '/';
         context.go(target);
@@ -345,7 +339,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                         TextSpan(
                                           text: 'Pix',
                                           style: TextStyle(
-                                            color: AppColors.primary,
+                                            color: AppColors.goldText,
                                           ),
                                         ),
                                       ],
@@ -535,14 +529,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                               ? const SizedBox(
                                                   width: 18,
                                                   height: 18,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        valueColor:
-                                                            AlwaysStoppedAnimation<
-                                                              Color
-                                                            >(Colors.white),
-                                                      ),
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    valueColor:
+                                                        AlwaysStoppedAnimation<
+                                                          Color
+                                                        >(Colors.white),
+                                                  ),
                                                 )
                                               : const Text('Entrar'),
                                         ),

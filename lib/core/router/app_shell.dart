@@ -1,209 +1,218 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../constants/app_constants.dart';
+import '../../features/auth/controllers/auth_controller.dart';
+import '../../features/auth/providers/auth_providers.dart';
+import '../../features/auth/ui/sign_out_confirmation_dialog.dart';
+import '../../features/relatorios/ui/widgets/report_export_sheet.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
-
   final StatefulNavigationShell navigationShell;
   static const double desktopBreakpoint = 900;
-  static const double maxContentWidth = 1280;
-  static String get _homePath => '/';
-
-  static const List<_NavItem> _items = [
-    _NavItem(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'Início',
-      path: '/',
-    ),
-    _NavItem(
-      icon: Icons.people_outline,
-      activeIcon: Icons.people_rounded,
-      label: 'Alunos',
-      path: '/alunos',
-    ),
-    _NavItem(
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings_rounded,
-      label: 'Ajustes',
-      path: '/config',
-    ),
+  static const double maxContentWidth = 1216;
+  static const _items = [
+    (Icons.space_dashboard_outlined, 'Início', '/'),
+    (Icons.people_outline, 'Alunos', '/alunos'),
+    (Icons.settings_outlined, 'Ajustes', '/config'),
   ];
 
-  void _onSelectTab(BuildContext context, int index) {
-    if (navigationShell.currentIndex != index) {
-      final path = index == 0 ? _homePath : _items[index].path;
-      context.go(path);
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= desktopBreakpoint;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final session = ref.watch(authSessionProvider);
+    final signingOut = ref.watch(authControllerProvider).isLoading;
+    Future<void> logout() async {
+      final confirmed = await showSignOutConfirmationDialog(context);
+      if (confirmed && context.mounted) {
+        await ref.read(authControllerProvider.notifier).signOut();
+      }
+    }
 
-    if (isDesktop) {
-      return _DesktopShell(
-        navigationShell: navigationShell,
-        items: _items,
-        onSelectTab: (i) => _onSelectTab(context, i),
+    final desktop = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final edge = BorderSide(color: scheme.outline, width: 1.5);
+    final brand = Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Gym'),
+          TextSpan(
+            text: 'Pix',
+            style: TextStyle(
+              color: desktop && theme.brightness == Brightness.light
+                  ? AppColors.goldText
+                  : AppColors.accentYellow,
+            ),
+          ),
+        ],
+      ),
+      style: theme.textTheme.headlineMedium?.copyWith(
+        letterSpacing: -0.7,
+        color: desktop ? scheme.onSurface : Colors.white,
+      ),
+    );
+    final links = List.generate(_items.length, (i) {
+      final (icon, label, path) = _items[i];
+      final active = navigationShell.currentIndex == i;
+      final color = active ? scheme.onSurface : scheme.onSurfaceVariant;
+      final content = <Widget>[
+        Icon(icon, size: desktop ? 18 : 20, color: color),
+        SizedBox(width: desktop ? 10 : 0, height: desktop ? 0 : 3),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: desktop ? 14 : 11,
+            fontWeight: active || !desktop ? FontWeight.w600 : FontWeight.w400,
+            color: color,
+          ),
+        ),
+      ];
+      return Semantics(
+        selected: active,
+        button: true,
+        child: Material(
+          color: active ? scheme.primaryContainer : Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              if (!active) context.go(path);
+            },
+            child: Padding(
+              padding: desktop
+                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 10)
+                  : const EdgeInsets.symmetric(vertical: 8),
+              child: desktop
+                  ? Row(children: content)
+                  : Column(mainAxisSize: MainAxisSize.min, children: content),
+            ),
+          ),
+        ),
+      );
+    });
+    if (!desktop) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.graphite,
+          foregroundColor: Colors.white,
+          title: brand,
+          actions: [
+            IconButton(
+              tooltip: 'Exportar relatórios',
+              onPressed: () => ReportExportSheet.show(context),
+              icon: const Icon(Icons.file_download_outlined, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Sair',
+              onPressed: signingOut ? null : logout,
+              icon: const Icon(Icons.logout, size: 20),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: navigationShell,
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            border: Border(top: edge),
+          ),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.all(4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final link in links)
+                  Flexible(child: SizedBox(width: 144, child: link)),
+              ],
+            ),
+          ),
+        ),
       );
     }
-
-    return _MobileShell(
-      navigationShell: navigationShell,
-      items: _items,
-      onSelectTab: (i) => _onSelectTab(context, i),
-    );
-  }
-}
-
-class _DesktopShell extends StatelessWidget {
-  const _DesktopShell({
-    required this.navigationShell,
-    required this.items,
-    required this.onSelectTab,
-  });
-
-  final StatefulNavigationShell navigationShell;
-  final List<_NavItem> items;
-  final ValueChanged<int> onSelectTab;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoPath = isDark
-        ? 'assets/images/logo-gympix-pb.png'
-        : 'assets/images/logo-gympix-colorida.png';
-
     return Scaffold(
       body: SafeArea(
         child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-              child: Container(
-                width: 228,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 20,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.hairlineDark
-                        : AppColors.hairlineLight,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: scheme.primaryContainer.withValues(
-                                alpha: isDark ? 0.45 : 0.75,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Image.asset(
-                              logoPath,
-                              fit: BoxFit.contain,
-                              cacheWidth: 96,
-                            ),
+            Container(
+              width: 224,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                border: Border(right: edge),
+              ),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(16),
+                    sliver: SliverList.list(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+                          child: brand,
+                        ),
+                        FilledButton.icon(
+                          onPressed: () => ReportExportSheet.show(context),
+                          icon: const Icon(
+                            Icons.file_download_outlined,
+                            size: 18,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              AppConstants.appName,
-                              style: textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
+                          label: const Text('Exportar relatório'),
+                        ),
+                        const SizedBox(height: 16),
+                        for (final link in links)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: link,
                           ),
-                        ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 28),
-                    ...List.generate(items.length, (i) {
-                      final item = items[i];
-                      final selected = navigationShell.currentIndex == i;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => onSelectTab(i),
-                            borderRadius: BorderRadius.circular(999),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 13,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? scheme.primaryContainer
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    selected ? item.activeIcon : item.icon,
-                                    size: 22,
-                                    color: selected
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 12),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Divider(thickness: 1.5),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (session != null) ...[
+                                if (session.displayName.isNotEmpty)
                                   Text(
-                                    item.label,
-                                    style: textTheme.labelLarge?.copyWith(
-                                      fontWeight: selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: selected
-                                          ? scheme.primary
-                                          : scheme.onSurfaceVariant,
-                                    ),
+                                    session.displayName,
+                                    style: theme.textTheme.titleSmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
+                                Text(
+                                  session.email,
+                                  style: theme.textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              TextButton.icon(
+                                onPressed: signingOut ? null : logout,
+                                icon: const Icon(Icons.logout, size: 16),
+                                label: const Text('Sair'),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      );
-                    }),
-                  ],
-                ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
+              child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppShell.maxContentWidth,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: maxContentWidth),
                   child: navigationShell,
                 ),
               ),
@@ -213,130 +222,4 @@ class _DesktopShell extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MobileShell extends StatelessWidget {
-  const _MobileShell({
-    required this.navigationShell,
-    required this.items,
-    required this.onSelectTab,
-  });
-
-  final StatefulNavigationShell navigationShell;
-  final List<_NavItem> items;
-  final ValueChanged<int> onSelectTab;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      body: navigationShell,
-      extendBody: true,
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? scheme.surface.withValues(alpha: 0.88)
-                    : scheme.surface.withValues(alpha: 0.94),
-                borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-                border: Border.all(
-                  color: isDark
-                      ? AppColors.hairlineDark
-                      : AppColors.hairlineLight,
-                  width: 1,
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(items.length, (i) {
-                      final item = items[i];
-                      final selected = navigationShell.currentIndex == i;
-                      return Expanded(
-                        child: InkWell(
-                          onTap: () => onSelectTab(i),
-                          borderRadius: BorderRadius.circular(999),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppTheme.spacingXs - 2,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  curve: Curves.easeOut,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? scheme.primaryContainer
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Icon(
-                                    selected ? item.activeIcon : item.icon,
-                                    size: 23,
-                                    color: selected
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.label,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: selected
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem {
-  const _NavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.path,
-  });
-
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final String path;
 }

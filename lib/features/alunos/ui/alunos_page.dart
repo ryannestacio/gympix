@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/firestore_error_formatter.dart';
 import '../../configuracoes/providers/config_providers.dart';
 import '../../relatorios/ui/widgets/report_export_sheet.dart';
@@ -206,8 +205,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
             venc.day == hoje.day;
       }
       return false;
-    }).toList()
-      ..sort((a, b) => a.diaVencimento.compareTo(b.diaVencimento));
+    }).toList()..sort((a, b) => a.diaVencimento.compareTo(b.diaVencimento));
   }
 
   AlunosPaginadosProvider get _alunosPaginados =>
@@ -241,16 +239,14 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
 
     final scheme = Theme.of(context).colorScheme;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final isDesktopShell = screenWidth >= 900;
     final isLoading =
         historicoAsync.isLoading &&
         historico.isEmpty &&
         paginationState.isLoading;
     final notifier = ref.read(_alunosPaginados.notifier);
-    final hasMore =
-        historico.isNotEmpty || filtro == AlunoFiltro.inativos
-            ? false
-            : notifier.hasMore;
+    final hasMore = historico.isNotEmpty || filtro == AlunoFiltro.inativos
+        ? false
+        : notifier.hasMore;
     final baseAsync = historico.isNotEmpty ? historicoAsync : paginationState;
     final hasBaseData = historico.isNotEmpty || ativosPaginados.isNotEmpty;
 
@@ -288,8 +284,8 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.spacingLg,
+              padding: EdgeInsets.symmetric(
+                horizontal: screenWidth < 600 ? 16 : 32,
               ),
               sliver: baseAsync.hasError && !hasBaseData
                   ? SliverFillRemaining(
@@ -320,7 +316,9 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                       hasScrollBody: false,
                       child: Center(
                         child: EmptyAlunosState(
-                          hasData: historico.isNotEmpty || ativosPaginados.isNotEmpty,
+                          hasData:
+                              historico.isNotEmpty ||
+                              ativosPaginados.isNotEmpty,
                           hasBusca: _buscaAtiva.trim().isNotEmpty,
                           onResetBusca: () {
                             _buscaController.clear();
@@ -355,55 +353,21 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                             ),
                           );
                         }
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTheme.spacingSm,
-                          ),
-                          child: RepaintBoundary(
-                            child: _AnimatedCard(
-                              key: ValueKey(alunos[i].id),
-                              delay: i > 8 ? 0 : i * 25,
-                              child: AlunoCard(
-                                alunoId: alunos[i].id,
-                                defaultMensalidade: defaultMensalidade,
-                                onSynced: markSynced,
-                              ),
-                            ),
+                        return RepaintBoundary(
+                          key: ValueKey(alunos[i].id),
+                          child: AlunoCard(
+                            alunoId: alunos[i].id,
+                            defaultMensalidade: defaultMensalidade,
+                            onSynced: markSynced,
                           ),
                         );
                       }, childCount: alunos.length + (hasMore ? 1 : 0)),
                     ),
             ),
-            SliverToBoxAdapter(
-              child: SizedBox(height: isDesktopShell ? 40 : 152),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],
         ),
       ),
-      floatingActionButton: isDesktopShell
-          ? null
-          : Padding(
-              padding: const EdgeInsets.only(bottom: 76),
-              child: FloatingActionButton.extended(
-                shape: const StadiumBorder(),
-                onPressed: _openingForm
-                    ? null
-                    : () => _onNovoAluno(defaultMensalidade),
-                backgroundColor: scheme.primary,
-                foregroundColor: scheme.onPrimary,
-                icon: _openingForm
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: scheme.onPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.add_rounded, size: 24),
-                label: Text(_openingForm ? 'Abrindo...' : 'Novo aluno'),
-              ),
-            ),
     );
   }
 
@@ -475,68 +439,6 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(formatFirestoreError(e))));
     }
-  }
-}
-
-class _AnimatedCard extends StatefulWidget {
-  const _AnimatedCard({
-    required super.key,
-    required this.child,
-    this.delay = 0,
-  });
-
-  final Widget child;
-  final int delay;
-
-  @override
-  State<_AnimatedCard> createState() => _AnimatedCardState();
-}
-
-class _AnimatedCardState extends State<_AnimatedCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _opacity;
-  late Animation<Offset> _slide;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 260),
-      vsync: this,
-    );
-    _opacity = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
-    _slide = Tween<Offset>(
-      begin: const Offset(0, 0.12),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-
-    _startAnimation();
-  }
-
-  void _startAnimation() {
-    widget.delay == 0
-        ? _controller.forward()
-        : Future.delayed(Duration(milliseconds: widget.delay), () {
-            if (mounted) _controller.forward();
-          });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(position: _slide, child: widget.child),
-    );
   }
 }
 

@@ -13,10 +13,7 @@ import '../../models/aluno.dart';
 import '../../providers/alunos_providers.dart';
 
 class AlunoIdCardDialog extends ConsumerStatefulWidget {
-  const AlunoIdCardDialog({
-    super.key,
-    required this.alunoId,
-  });
+  const AlunoIdCardDialog({super.key, required this.alunoId});
 
   final String alunoId;
 
@@ -96,7 +93,11 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
     return frame.image;
   }
 
-  Future<void> _generateImage(String gymName, Aluno aluno, String portalLink) async {
+  Future<void> _generateImage(
+    String gymName,
+    Aluno aluno,
+    String portalLink,
+  ) async {
     if (!mounted) return;
     setState(() {
       _isLoading = true;
@@ -118,15 +119,12 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
         const Rect.fromLTWH(0, 0, width, height),
         const Radius.circular(24),
       );
-      
+
       final bgPaint = Paint()
         ..shader = ui.Gradient.linear(
           Offset.zero,
           const Offset(800, 504),
-          const [
-            Color(0xFF252E3C),
-            Color(0xFF161B24),
-          ],
+          const [Color(0xFF252E3C), Color(0xFF161B24)],
         );
       canvas.drawRRect(outerRRect, bgPaint);
 
@@ -139,19 +137,26 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
 
       // 2. Draw Header
       final headerPath = Path()
-        ..addRRect(RRect.fromRectAndCorners(
-          const Rect.fromLTWH(0, 0, 800, 80),
-          topLeft: const Radius.circular(24),
-          topRight: const Radius.circular(24),
-        ));
-      final headerPaint = Paint()..color = const Color(0xFF3B82F6).withValues(alpha: 0.15);
+        ..addRRect(
+          RRect.fromRectAndCorners(
+            const Rect.fromLTWH(0, 0, 800, 80),
+            topLeft: const Radius.circular(24),
+            topRight: const Radius.circular(24),
+          ),
+        );
+      final headerPaint = Paint()
+        ..color = const Color(0xFF3B82F6).withValues(alpha: 0.15);
       canvas.drawPath(headerPath, headerPaint);
-      
+
       final headerBorderPaint = Paint()
         ..color = const Color(0xFF3B82F6).withValues(alpha: 0.2)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0;
-      canvas.drawLine(const Offset(0, 80), const Offset(800, 80), headerBorderPaint);
+      canvas.drawLine(
+        const Offset(0, 80),
+        const Offset(800, 80),
+        headerBorderPaint,
+      );
 
       // Draw Gym Name
       final namePainter = TextPainter(
@@ -173,7 +178,12 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
       namePainter.paint(canvas, const Offset(32, 26));
 
       // Draw GymPix logo image
-      final srcRect = Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble());
+      final srcRect = Rect.fromLTWH(
+        0,
+        0,
+        logo.width.toDouble(),
+        logo.height.toDouble(),
+      );
       final logoWidth = (logo.width * 36) / logo.height;
       final destRect = Rect.fromLTWH(800 - 32 - logoWidth, 22, logoWidth, 36);
       canvas.drawImageRect(logo, srcRect, destRect, Paint());
@@ -185,7 +195,7 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
       );
       final photoPaint = Paint()..color = Colors.white.withValues(alpha: 0.05);
       canvas.drawRRect(photoRRect, photoPaint);
-      
+
       final photoBorderPaint = Paint()
         ..color = Colors.white.withValues(alpha: 0.12)
         ..style = PaintingStyle.stroke
@@ -198,8 +208,13 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
       canvas.drawCircle(const Offset(123, 190), 24, avatarPaint);
       // Shoulders
       canvas.drawPath(
-        Path()
-          ..addOval(Rect.fromCenter(center: const Offset(123, 255), width: 75, height: 45)),
+        Path()..addOval(
+          Rect.fromCenter(
+            center: const Offset(123, 255),
+            width: 75,
+            height: 45,
+          ),
+        ),
         avatarPaint,
       );
 
@@ -208,9 +223,10 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
         const Rect.fromLTWH(48, 320, 150, 36),
         const Radius.circular(8),
       );
-      final badgePaint = Paint()..color = const Color(0xFF3B82F6).withValues(alpha: 0.12);
+      final badgePaint = Paint()
+        ..color = const Color(0xFF3B82F6).withValues(alpha: 0.12);
       canvas.drawRRect(badgeRRect, badgePaint);
-      
+
       final badgeBorderPaint = Paint()
         ..color = const Color(0xFF3B82F6).withValues(alpha: 0.25)
         ..style = PaintingStyle.stroke
@@ -234,12 +250,15 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
       alunoTextPainter.layout();
       alunoTextPainter.paint(
         canvas,
-        Offset(123 - alunoTextPainter.width / 2, 338 - alunoTextPainter.height / 2),
+        Offset(
+          123 - alunoTextPainter.width / 2,
+          338 - alunoTextPainter.height / 2,
+        ),
       );
 
       // 5. Draw Details
       const detailsX = 240.0;
-      
+
       // Nome do Aluno
       _paintInfoField(
         canvas: canvas,
@@ -265,8 +284,8 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
       );
 
       // Senha
-      final senhaDisplay = aluno.senha?.trim().isNotEmpty == true 
-          ? aluno.senha! 
+      final senhaDisplay = aluno.senha?.trim().isNotEmpty == true
+          ? aluno.senha!
           : (aluno.matricula ?? '');
       _paintInfoField(
         canvas: canvas,
@@ -307,7 +326,10 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
         textDirection: TextDirection.ltr,
       );
       digitalPainter.layout();
-      digitalPainter.paint(canvas, Offset(800 - 32 - digitalPainter.width, 450));
+      digitalPainter.paint(
+        canvas,
+        Offset(800 - 32 - digitalPainter.width, 450),
+      );
 
       // End recording and convert to PNG bytes
       final picture = recorder.endRecording();
@@ -379,17 +401,22 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
     valuePainter.paint(canvas, Offset(x, y + 26));
   }
 
-  Future<void> _shareCard(String gymName, Aluno aluno, String portalLink) async {
+  Future<void> _shareCard(
+    String gymName,
+    Aluno aluno,
+    String portalLink,
+  ) async {
     final bytes = _generatedBytes;
     if (bytes == null) return;
 
     setState(() => _isSharing = true);
-    
-    final senhaDisplay = aluno.senha?.trim().isNotEmpty == true 
-        ? aluno.senha! 
+
+    final senhaDisplay = aluno.senha?.trim().isNotEmpty == true
+        ? aluno.senha!
         : (aluno.matricula ?? '');
 
-    final text = '=== CARTEIRINHA DIGITAL ===\n'
+    final text =
+        '=== CARTEIRINHA DIGITAL ===\n'
         'Academia: $gymName\n'
         'Aluno: ${aluno.nome}\n'
         'Matrícula: ${aluno.matricula ?? "N/A"}\n'
@@ -401,14 +428,13 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
     try {
       if (!kIsWeb) {
         final tempDir = Directory.systemTemp;
-        final file = File('${tempDir.path}/carteirinha_${aluno.matricula ?? aluno.id}.png');
-        await file.writeAsBytes(bytes);
-        
-        // ignore: deprecated_member_use
-        await Share.shareXFiles(
-          [XFile(file.path)],
-          text: text,
+        final file = File(
+          '${tempDir.path}/carteirinha_${aluno.matricula ?? aluno.id}.png',
         );
+        await file.writeAsBytes(bytes);
+
+        // ignore: deprecated_member_use
+        await Share.shareXFiles([XFile(file.path)], text: text);
         if (mounted) setState(() => _isSharing = false);
         return;
       } else {
@@ -418,10 +444,7 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
           mimeType: 'image/png',
         );
         // ignore: deprecated_member_use
-        await Share.shareXFiles(
-          [xFile],
-          text: text,
-        );
+        await Share.shareXFiles([xFile], text: text);
         if (mounted) setState(() => _isSharing = false);
         return;
       }
@@ -477,7 +500,7 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
 
     final gymName = gymNameAsync.value ?? 'GymPix Academia';
     final slug = slugAsync.value ?? '';
-    final portalLink = slug.isNotEmpty 
+    final portalLink = slug.isNotEmpty
         ? 'https://gympixapp.web.app/portal?tenant=$slug'
         : 'https://gympixapp.web.app/portal';
 
@@ -520,8 +543,10 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFF161B24),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        borderRadius: BorderRadius.zero,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                        ),
                       ),
                       child: Center(
                         child: Column(
@@ -531,7 +556,9 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                             const SizedBox(height: 12),
                             Text(
                               'Gerando carteirinha...',
-                              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white60),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white60,
+                              ),
                             ),
                           ],
                         ),
@@ -544,14 +571,18 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFF161B24),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                        borderRadius: BorderRadius.zero,
+                        border: Border.all(
+                          color: Colors.red.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Center(
                         child: Text(
                           'Erro ao gerar imagem:\n$_error',
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
                         ),
                       ),
                     ),
@@ -559,15 +590,12 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                 else
                   // Apenas exibe o arquivo de imagem PNG resultante
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.memory(
-                      _generatedBytes!,
-                      fit: BoxFit.contain,
-                    ),
+                    borderRadius: BorderRadius.zero,
+                    child: Image.memory(_generatedBytes!, fit: BoxFit.contain),
                   ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Botões de Ação
                 Column(
                   mainAxisSize: MainAxisSize.min,
@@ -575,17 +603,25 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: _isLoading || _generatedBytes == null || _isSharing
+                        onPressed:
+                            _isLoading || _generatedBytes == null || _isSharing
                             ? null
                             : () => _shareCard(gymName, aluno, portalLink),
-                        icon: _isSharing 
+                        icon: _isSharing
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white)),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    Colors.white,
+                                  ),
+                                ),
                               )
                             : const Icon(Icons.share_rounded),
-                        label: Text(_isSharing ? 'Compartilhando...' : 'Compartilhar'),
+                        label: Text(
+                          _isSharing ? 'Compartilhando...' : 'Compartilhar',
+                        ),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
@@ -613,7 +649,9 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
                               icon: const Icon(Icons.download_rounded),
                               label: const Text('Baixar'),
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                               ),
                             ),
                           ),

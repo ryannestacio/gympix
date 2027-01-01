@@ -56,7 +56,7 @@ class CobrancaPage extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.zero,
                       ),
                       child: const Text(
                         'Código Pix não informado no link.',
@@ -71,13 +71,6 @@ class CobrancaPage extends StatelessWidget {
                         border: Border.all(
                           color: scheme.outline.withValues(alpha: 0.25),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(AppTheme.spacingMd),

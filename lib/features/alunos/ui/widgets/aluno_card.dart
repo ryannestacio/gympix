@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/domain/inadimplencia_config.dart';
 import '../../../../core/domain/inadimplencia_status.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_theme_extensions.dart';
 import '../../../../core/utils/firestore_error_formatter.dart';
@@ -129,7 +128,6 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     final mensalidadeLabel = _formatCurrency(
       resultado.pagamentoEncontrado?.valor ?? aluno.mensalidade,
     );
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final referencia = DateTime.now();
     final referenciaStatus = Aluno.referenciaStatusDaCompetencia(referencia);
     final competenciaAtual = Aluno.competenciaAtual(referencia);
@@ -164,162 +162,177 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     final mostrarQuitarPendencias =
         possuiDebitoRetroativo || competenciasEmAberto > 1;
 
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.spacingLg - 4),
+    final status = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
-        ),
+        color: statusColor.withValues(alpha: 0.07),
+        border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        statusLabelText,
+        style: textTheme.labelMedium?.copyWith(color: statusColor),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outline)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            aluno.nome,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= 680;
+              final identity = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(aluno.nome, style: textTheme.titleSmall),
+                      ),
+                      if (aluno.hasPendingWrites) ...[
+                        const SizedBox(width: 8),
+                        const Tooltip(
+                          message: 'Sincronização pendente',
+                          child: Icon(Icons.cloud_upload_outlined, size: 16),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (aluno.matricula?.isNotEmpty == true)
+                    Text(
+                      'Matrícula: ${aluno.matricula}',
+                      style: textTheme.bodySmall,
+                    ),
+                ],
+              );
+              final due = Text(
+                'Vencimento: dia ${aluno.diaVencimento}',
+                style: textTheme.bodySmall,
+              );
+              final fee = Text(
+                'Mensalidade: $mensalidadeLabel',
+                style: textTheme.bodySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(flex: 3, child: identity),
+                      if (wide) ...[
+                        Expanded(flex: 2, child: due),
+                        Expanded(flex: 3, child: fee),
+                        Flexible(
+                          flex: 2,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: status,
                           ),
                         ),
-                        if (aluno.hasPendingWrites) ...[
-                          const SizedBox(width: 8),
-                          Tooltip(
-                            message: 'Sincronização pendente',
-                            child: Icon(
-                              Icons.cloud_upload_outlined,
-                              size: 16,
-                              color: scheme.primary.withValues(alpha: 0.7),
+                      ],
+                      PopupMenuButton<String>(
+                        enabled: !_busy,
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusSm,
+                          ),
+                        ),
+                        onSelected: (v) async {
+                          if (v == 'duplicar') await _onDuplicarCadastro();
+                          if (v == 'copiar_cobranca') await _onCopiarCobranca();
+                          if (v == 'inativar') await _onInativar();
+                          if (v == 'ativar') await _onAtivar();
+                          if (v == 'historico') _abrirHistorico();
+                          if (v == 'lembrete') await _enviarLembrete();
+                          if (v == 'carteirinha') _abrirCarteirinha();
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'carteirinha',
+                            child: Row(
+                              children: [
+                                Icon(Icons.badge_outlined, size: 20),
+                                SizedBox(width: 12),
+                                Text('Gerar carteirinha'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'duplicar',
+                            child: Row(
+                              children: [
+                                Icon(Icons.content_copy_rounded, size: 20),
+                                SizedBox(width: 12),
+                                Text('Duplicar cadastro'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'copiar_cobranca',
+                            child: Row(
+                              children: [
+                                Icon(Icons.copy_all_rounded, size: 20),
+                                SizedBox(width: 12),
+                                Text('Copiar cobran\u00e7a'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'historico',
+                            child: Row(
+                              children: [
+                                Icon(Icons.history_rounded, size: 20),
+                                SizedBox(width: 12),
+                                Text('Hist\u00f3rico mensal'),
+                              ],
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: 'lembrete',
+                            child: Row(
+                              children: [
+                                Icon(Icons.message_outlined, size: 20),
+                                SizedBox(width: 12),
+                                Text('Enviar lembrete'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: aluno.ativo ? 'inativar' : 'ativar',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  aluno.ativo
+                                      ? Icons.archive_outlined
+                                      : Icons.unarchive_outlined,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(aluno.ativo ? 'Inativar' : 'Ativar'),
+                              ],
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    if (aluno.matricula != null &&
-                        aluno.matricula!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Matr\u00edcula: ${aluno.matricula}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
                     ],
+                  ),
+                  if (!wide) ...[
+                    Wrap(spacing: 14, runSpacing: 4, children: [due, fee]),
+                    const SizedBox(height: 6),
+                    status,
                   ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                enabled: !_busy,
-                icon: Icon(
-                  Icons.more_vert_rounded,
-                  color: scheme.onSurfaceVariant,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                ),
-                onSelected: (v) async {
-                  if (v == 'duplicar') await _onDuplicarCadastro();
-                  if (v == 'copiar_cobranca') await _onCopiarCobranca();
-                  if (v == 'inativar') await _onInativar();
-                  if (v == 'ativar') await _onAtivar();
-                  if (v == 'historico') _abrirHistorico();
-                  if (v == 'lembrete') await _enviarLembrete();
-                  if (v == 'carteirinha') _abrirCarteirinha();
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'carteirinha',
-                    child: Row(
-                      children: [
-                        Icon(Icons.badge_outlined, size: 20),
-                        SizedBox(width: 12),
-                        Text('Gerar carteirinha'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'duplicar',
-                    child: Row(
-                      children: [
-                        Icon(Icons.content_copy_rounded, size: 20),
-                        SizedBox(width: 12),
-                        Text('Duplicar cadastro'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'copiar_cobranca',
-                    child: Row(
-                      children: [
-                        Icon(Icons.copy_all_rounded, size: 20),
-                        SizedBox(width: 12),
-                        Text('Copiar cobran\u00e7a'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'historico',
-                    child: Row(
-                      children: [
-                        Icon(Icons.history_rounded, size: 20),
-                        SizedBox(width: 12),
-                        Text('Hist\u00f3rico mensal'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'lembrete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.message_outlined, size: 20),
-                        SizedBox(width: 12),
-                        Text('Enviar lembrete'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: aluno.ativo ? 'inativar' : 'ativar',
-                    child: Row(
-                      children: [
-                        Icon(
-                          aluno.ativo
-                              ? Icons.archive_outlined
-                              : Icons.unarchive_outlined,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(aluno.ativo ? 'Inativar' : 'Ativar'),
-                      ],
-                    ),
-                  ),
                 ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.spacingXs),
-          Text(
-            'Vencimento: dia ${aluno.diaVencimento}',
-            style: textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Mensalidade: $mensalidadeLabel',
-            style: textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+              );
+            },
           ),
           if (aluno.observacao.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -333,24 +346,6 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
               ),
             ),
           ],
-          const SizedBox(height: AppTheme.spacingSm),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            ),
-            child: Text(
-              statusLabelText.toUpperCase(),
-              style: textTheme.labelSmall?.copyWith(
-                color: statusColor,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
           if (!aluno.ativo) ...[
             const SizedBox(height: 8),
             Container(
@@ -410,159 +405,58 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                     ),
                   ),
           ),
-          const SizedBox(height: AppTheme.spacingMd),
+          const SizedBox(height: 8),
           LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 360;
-              if (compact) {
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: _busy ? null : _onCobrar,
-                            icon: const Icon(
-                              Icons.qr_code_2_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Cobrar'),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed:
-                                _busy ||
-                                    !temTelefoneWhatsAppValido(aluno.telefone)
-                                ? null
-                                : _onWhatsApp,
-                            icon: const WhatsAppIcon(size: 18),
-                            label: const Text('WhatsApp'),
-                          ),
-                        ),
-                      ],
+            builder: (context, box) {
+              final buttons = <Widget>[
+                FilledButton.icon(
+                  onPressed: _busy ? null : _onCobrar,
+                  icon: const Icon(Icons.qr_code_2_outlined, size: 16),
+                  label: const Text('Cobrar'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy || !temTelefoneWhatsAppValido(aluno.telefone)
+                      ? null
+                      : _onWhatsApp,
+                  icon: const WhatsAppIcon(size: 16),
+                  label: const Text('WhatsApp'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _onEditar,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Editar'),
+                ),
+                FilledButton.tonal(
+                  onPressed: _busy ? null : _onTogglePago,
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(aluno.pago ? 'Desfazer' : 'Marcar pago'),
+                ),
+                if (mostrarQuitarPendencias)
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _onQuitarPendenciasAcumuladas,
+                    icon: const Icon(Icons.done_all, size: 16),
+                    label: Text(
+                      'Quitar $competenciasEmAberto $pendenciasLabel (${_formatCurrency(valorEmAberto)})',
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _busy ? null : _onEditar,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('Editar'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonal(
-                        onPressed: _busy ? null : _onTogglePago,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                        ),
-                        child: _busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(aluno.pago ? 'Desfazer' : 'Marcar pago'),
-                      ),
-                    ),
-                    if (mostrarQuitarPendencias) ...[
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : _onQuitarPendenciasAcumuladas,
-                          icon: const Icon(Icons.done_all_rounded, size: 18),
-                          label: Text(
-                            'Quitar ${_formatCurrency(valorEmAberto)}',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              }
-
-              return Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _busy ? null : _onCobrar,
-                          icon: const Icon(Icons.qr_code_2_outlined, size: 18),
-                          label: const Text('Cobrar'),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed:
-                              _busy ||
-                                  !temTelefoneWhatsAppValido(aluno.telefone)
-                              ? null
-                              : _onWhatsApp,
-                          icon: const WhatsAppIcon(size: 18),
-                          label: const Text('WhatsApp'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _busy ? null : _onEditar,
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Editar'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.tonal(
-                          onPressed: _busy ? null : _onTogglePago,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                          child: _busy
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(aluno.pago ? 'Desfazer' : 'Marcar pago'),
-                        ),
-                      ),
-                    ],
                   ),
-                  if (mostrarQuitarPendencias) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _onQuitarPendenciasAcumuladas,
-                        icon: const Icon(Icons.done_all_rounded, size: 18),
-                        label: Text(
-                          'Quitar $competenciasEmAberto $pendenciasLabel (${_formatCurrency(valorEmAberto)})',
-                        ),
-                      ),
-                    ),
-                  ],
+              ];
+              final narrow = box.maxWidth < 500;
+              return Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (i, button) in buttons.indexed)
+                    if (narrow)
+                      SizedBox(
+                        width: i == 4 ? box.maxWidth : (box.maxWidth - 6) / 2,
+                        child: button,
+                      )
+                    else
+                      button,
                 ],
               );
             },
@@ -855,8 +749,7 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                   'aluno:${aluno.id}:pagamento:registrar:$competenciaAtual',
             );
       },
-      operationId:
-          'aluno:${aluno.id}:pagamento:registrar:$competenciaAtual',
+      operationId: 'aluno:${aluno.id}:pagamento:registrar:$competenciaAtual',
       successMessage: 'Pagamento registrado.',
       pendingMessage:
           'Pagamento registrado localmente. A sincroniza\u00e7\u00e3o pode levar alguns segundos.',
@@ -893,9 +786,7 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     final competenciaLabel = totalPendencias == 1
         ? 'compet\u00eancia'
         : 'compet\u00eancias';
-    final quitadaLabel = totalPendencias == 1
-        ? 'quitada'
-        : 'quitadas';
+    final quitadaLabel = totalPendencias == 1 ? 'quitada' : 'quitadas';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

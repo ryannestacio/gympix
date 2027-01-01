@@ -134,7 +134,9 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
       return;
     }
 
-    final ok = await ref.read(portalAuthProvider.notifier).login(matricula, senha, tenantId);
+    final ok = await ref
+        .read(portalAuthProvider.notifier)
+        .login(matricula, senha, tenantId);
     if (!mounted) return;
 
     if (ok) {
@@ -154,7 +156,10 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
         backgroundColor: darkTheme.scaffoldBackgroundColor,
         body: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg, vertical: AppTheme.spacingMd),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.spacingLg,
+              vertical: AppTheme.spacingMd,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
@@ -171,8 +176,10 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                          borderRadius: BorderRadius.zero,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.15),
+                          ),
                         ),
                         child: Image.asset(
                           'assets/images/logo-gympix-pb.png',
@@ -220,7 +227,9 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: scheme.errorContainer,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusSm,
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -324,7 +333,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                         foregroundColor: AppColors.canvasDark,
                         minimumSize: const Size.fromHeight(48),
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: const StadiumBorder(),
+                        shape: const RoundedRectangleBorder(),
                       ),
                       icon: state.isLoading
                           ? const SizedBox(
@@ -375,7 +384,10 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                       ..onTap = () async {
                         final uri = Uri.parse('https://ryanestacio.com.br/');
                         try {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
                         } catch (_) {
                           // ignore
                         }

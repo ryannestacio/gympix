@@ -42,9 +42,7 @@ class AlunoCobrarSheet extends ConsumerStatefulWidget {
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppTheme.radiusLg),
-          ),
+          borderRadius: BorderRadius.zero,
         ),
         child: SafeArea(
           top: false,

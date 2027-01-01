@@ -71,7 +71,8 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
     required int competenciasEmAberto,
   }) {
     final bool temPendencia = valorTotalAberto > 0;
-    final bool estaPago = !temPendencia && pagamento.status == PagamentoStatus.pago;
+    final bool estaPago =
+        !temPendencia && pagamento.status == PagamentoStatus.pago;
     final nextMonth = DateTime(DateTime.now().year, DateTime.now().month + 1);
     final nextCompetencia = Aluno.competenciaAtual(nextMonth);
     final valor = temPendencia
@@ -165,15 +166,6 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                                       borderRadius: BorderRadius.circular(
                                         AppTheme.radiusMd,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                                     ),
                                     child: QrImageView(
                                       data: payload,
@@ -203,7 +195,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 14,
                                     ),
-                                    shape: const StadiumBorder(),
+                                    shape: const RoundedRectangleBorder(),
                                   ),
                                 ),
                               ],
@@ -248,7 +240,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                             ),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: const StadiumBorder(),
+                              shape: const RoundedRectangleBorder(),
                             ),
                             icon: const WhatsAppIcon(size: 18),
                             label: const Text('Enviar comprovante no WhatsApp'),
@@ -292,7 +284,9 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                     const SizedBox(height: 14),
                     TextButton(
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      style: TextButton.styleFrom(shape: const StadiumBorder()),
+                      style: TextButton.styleFrom(
+                        shape: const RoundedRectangleBorder(),
+                      ),
                       child: const Text('Fechar'),
                     ),
                   ],
@@ -315,10 +309,13 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
     required int competenciasEmAberto,
   }) {
     final bool temPendencia = valorTotalAberto > 0;
-    final bool estaPago = !temPendencia && pagamento.status == PagamentoStatus.pago;
+    final bool estaPago =
+        !temPendencia && pagamento.status == PagamentoStatus.pago;
     final label = competenciasEmAberto > 1
         ? 'Quitar $competenciasEmAberto pendências (${_currencyFormatter.format(valorTotalAberto)})'
-        : (estaPago ? 'Adiantar próxima mensalidade' : 'Pagar mensalidade com Pix');
+        : (estaPago
+              ? 'Adiantar próxima mensalidade'
+              : 'Pagar mensalidade com Pix');
 
     void onPressed() => _showPaymentDialog(
       pagamento,
@@ -334,13 +331,14 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
         label: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: const StadiumBorder(),
+          shape: const RoundedRectangleBorder(),
         ),
       );
     }
 
     final hasAtraso =
-        pagamento.status == PagamentoStatus.atrasado || competenciasEmAberto > 1;
+        pagamento.status == PagamentoStatus.atrasado ||
+        competenciasEmAberto > 1;
     return FilledButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.qr_code_2_rounded),
@@ -349,7 +347,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
         backgroundColor: hasAtraso ? scheme.error : ext.success,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: const StadiumBorder(),
+        shape: const RoundedRectangleBorder(),
       ),
     );
   }
@@ -358,7 +356,8 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
   Widget build(BuildContext context) {
     final darkTheme = AppTheme.dark();
     final scheme = darkTheme.colorScheme;
-    final ext = darkTheme.extension<AppThemeExtensions>() ?? AppThemeExtensions.dark;
+    final ext =
+        darkTheme.extension<AppThemeExtensions>() ?? AppThemeExtensions.dark;
     final authState = ref.watch(portalAuthProvider);
     final aluno = authState.aluno;
 
@@ -398,9 +397,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
     );
     final pendenciasAnteriores = aluno
         .pagamentosAte(referencia, referenciaStatus: referenciaStatus)
-        .where(
-          (p) => !p.pago && p.competencia != pagamentoAtual.competencia,
-        )
+        .where((p) => !p.pago && p.competencia != pagamentoAtual.competencia)
         .toList();
     final tenantMeta = ref.watch(portalTenantMetadataProvider).value;
 
@@ -764,7 +761,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                       ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(
                           color: statusColor.withValues(alpha: 0.35),
                         ),

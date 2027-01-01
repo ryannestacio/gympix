@@ -1,105 +1,143 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
 
+/// Three related metrics share one rule and equal-width columns.
 class DashboardStatsGrid extends StatelessWidget {
-  const DashboardStatsGrid({super.key, required this.children});
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 840
-          ? 3
-          : constraints.maxWidth >= 540
-          ? 2
-          : 1;
-      const gap = AppTheme.spacingMd;
-      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
-      );
-    },
-  );
-}
-
-class DashboardStatCard extends StatelessWidget {
-  const DashboardStatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.index,
-    this.caption,
+  const DashboardStatsGrid({
     super.key,
-    this.onTap,
+    required this.children,
+    this.financial = false,
   });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final int index;
-  final String? caption;
-  final VoidCallback? onTap;
-
+  final List<DashboardMetric> children;
+  final bool financial;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 280 + (index * 60)),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) {
-        return Transform.scale(
-          scale: 0.96 + (0.04 * t),
-          child: Opacity(opacity: t, child: child),
-        );
-      },
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.spacingMd),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppTheme.spacingXs),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                  ),
-                  child: Icon(icon, color: color, size: 22),
-                ),
-                const SizedBox(width: AppTheme.spacingSm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    final line = BorderSide(color: scheme.outline, width: 1.5);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacked =
+            box.maxWidth <
+            (financial ? 570 : 300) *
+                MediaQuery.textScalerOf(context).scale(12) /
+                12;
+        return Container(
+          decoration: BoxDecoration(
+            border: Border(top: line, bottom: line),
+            color: financial ? scheme.surfaceContainerLow : scheme.surface,
+          ),
+          child: stacked
+              ? Column(
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0) const Divider(),
+                      children[i].cell(context, financial: true, inline: true),
+                    ],
+                  ],
+                )
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(label.toUpperCase(), style: textTheme.labelSmall),
-                      const SizedBox(height: AppTheme.spacingXxs),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(value, style: textTheme.headlineMedium),
-                      ),
-                      if (caption != null)
-                        Text(caption!, style: textTheme.bodySmall),
+                      for (var i = 0; i < children.length; i++) ...[
+                        if (i > 0)
+                          VerticalDivider(
+                            width: 1.5,
+                            thickness: 1.5,
+                            color: scheme.outline,
+                          ),
+                        Expanded(
+                          child: children[i].cell(
+                            context,
+                            financial: financial,
+                            inline: false,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                if (onTap != null)
-                  Icon(
-                    Icons.arrow_outward_rounded,
-                    size: 16,
-                    color: scheme.onSurfaceVariant,
-                  ),
+        );
+      },
+    );
+  }
+}
+
+class DashboardMetric {
+  const DashboardMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.caption,
+    this.onTap,
+  });
+  final String label;
+  final String value;
+  final Color color;
+  final String? caption;
+  final VoidCallback? onTap;
+
+  Widget cell(
+    BuildContext context, {
+    required bool financial,
+    required bool inline,
+  }) {
+    final theme = Theme.of(context);
+    final labelWidget = Text(
+      label,
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+    final amount = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        value,
+        style: theme.textTheme.headlineMedium?.copyWith(
+          fontSize: financial ? 18 : 24,
+          color: color,
+          fontWeight: financial ? FontWeight.w600 : FontWeight.w500,
+          letterSpacing: -0.5,
+        ),
+      ),
+    );
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width < 600 ? 10 : 18,
+            vertical: inline ? 10 : 14,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (inline)
+                Row(
+                  children: [
+                    Expanded(child: labelWidget),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: amount,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                labelWidget,
+                const SizedBox(height: 3),
+                amount,
               ],
-            ),
+              if (caption != null)
+                Text(
+                  caption!,
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                ),
+            ],
           ),
         ),
       ),
