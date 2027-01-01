@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../constants/app_constants.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
 class AppShell extends StatelessWidget {
@@ -97,17 +98,12 @@ class _DesktopShell extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusLg + 4),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                   border: Border.all(
-                    color: scheme.outline.withValues(alpha: isDark ? 0.25 : 0.18),
+                    color: isDark
+                        ? AppColors.hairlineDark
+                        : AppColors.hairlineLight,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
-                      blurRadius: 24,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -241,28 +237,21 @@ class _MobileShell extends StatelessWidget {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppTheme.radiusLg + 4),
+          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
             child: Container(
               decoration: BoxDecoration(
                 color: isDark
-                    ? scheme.surface.withValues(alpha: 0.85)
-                    : scheme.surface.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(AppTheme.radiusLg + 4),
+                    ? scheme.surface.withValues(alpha: 0.88)
+                    : scheme.surface.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(AppTheme.radiusXl),
                 border: Border.all(
                   color: isDark
-                      ? scheme.outline.withValues(alpha: 0.2)
-                      : scheme.outline.withValues(alpha: 0.15),
+                      ? AppColors.hairlineDark
+                      : AppColors.hairlineLight,
                   width: 1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
               ),
               child: SafeArea(
                 top: false,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 /// Cores semânticas (status) que não existem no ColorScheme padrão.
 class AppThemeExtensions extends ThemeExtension<AppThemeExtensions> {
   const AppThemeExtensions({
@@ -13,7 +15,9 @@ class AppThemeExtensions extends ThemeExtension<AppThemeExtensions> {
   final Color info;
 
   static AppThemeExtensions of(BuildContext context) {
-    return Theme.of(context).extension<AppThemeExtensions>()!;
+    final theme = Theme.of(context);
+    return theme.extension<AppThemeExtensions>() ??
+        (theme.brightness == Brightness.dark ? dark : light);
   }
 
   @override
@@ -36,14 +40,14 @@ class AppThemeExtensions extends ThemeExtension<AppThemeExtensions> {
   }
 
   static const AppThemeExtensions light = AppThemeExtensions(
-    success: Color(0xFF22C55E),
-    warning: Color(0xFFF97316),
-    info: Color(0xFF3B82F6),
+    success: AppColors.accentLightGreen,
+    warning: AppColors.accentWarning,
+    info: AppColors.accentBlueLink,
   );
 
   static const AppThemeExtensions dark = AppThemeExtensions(
-    success: Color(0xFF3DDC97),
-    warning: Color(0xFFFFB020),
-    info: Color(0xFF60A5FA),
+    success: AppColors.accentTeal,
+    warning: AppColors.accentWarning,
+    info: AppColors.accentLightBlue,
   );
 }

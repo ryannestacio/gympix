@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class SettingsHeroCard extends StatelessWidget {
@@ -128,14 +129,9 @@ class ConfigSectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.28)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
-            blurRadius: isDark ? 16 : 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,9 +193,11 @@ class ConfigThemeModeSwitch extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerLow : const Color(0xFFF1F5F9),
+        color: isDark ? scheme.surfaceContainerLow : AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
+        ),
       ),
       child: Row(
         children: _items.map((item) {
@@ -222,17 +220,13 @@ class ConfigThemeModeSwitch extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: selected ? selectedBgColor : Colors.transparent,
                       borderRadius: BorderRadius.circular(999),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.20 : 0.06,
-                                ),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : const [],
+                      border: selected
+                          ? Border.all(
+                              color: isDark
+                                  ? AppColors.hairlineDark
+                                  : AppColors.hairlineLight,
+                            )
+                          : null,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -372,14 +366,9 @@ class ConfigOptionTileCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.06),
-            blurRadius: isDark ? 14 : 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(
+          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
+        ),
       ),
       child: Material(
         color: Colors.transparent,

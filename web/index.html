@@ -26,8 +26,11 @@
   <meta name="language" content="pt-BR">
   <meta name="google-site-verification" content="862zjGOrr9UggMWsuh9H3NSTCxE7Da9BpAVszQG7R1A" />
   <meta name="application-name" content="GymPix">
-  <meta name="theme-color" content="#0A0C10">
+  <meta name="theme-color" content="#000000">
   <meta name="robots" content="index,follow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="geo.region" content="BR-AL">
   <meta name="geo.placename" content="Alagoas">
   <meta name="geo.position" content="-9.6658;-35.7353">
@@ -51,9 +54,9 @@
 
     html:not(.js) body {
       margin: 24px;
-      background: #080b10;
-      color: #f7faff;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #000000;
+      color: #ffffff;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     html:not(.js) #seo-content {
@@ -63,7 +66,7 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: #0F1115;
+      background-color: #000000;
     }
 
     #app-loader {
@@ -73,9 +76,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 35%, #1A2238 0%, #0F1115 65%);
-      color: #F0F1F5;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #000000;
+      color: #ffffff;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       z-index: 9999;
       transition: opacity 0.28s ease-out;
     }
@@ -88,10 +91,9 @@
     .loader-badge {
       width: 76px;
       height: 76px;
-      border-radius: 22px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(108, 140, 255, 0.28);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      border-radius: 20px;
+      background: #16181a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -106,24 +108,24 @@
 
     .loader-title {
       font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.4px;
+      font-weight: 500;
+      letter-spacing: -0.2px;
       margin-bottom: 14px;
     }
 
     .loader-bar {
       width: 148px;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.09);
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
       overflow: hidden;
     }
 
     .loader-bar-fill {
       width: 45%;
       height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #4F6BED, #6C8CFF);
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #494fdf, #4f55f1);
       animation: gympix-slide 1.15s ease-in-out infinite;
     }
 

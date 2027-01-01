@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/whatsapp_icon.dart';
 import '../controllers/auth_controller.dart';
@@ -202,28 +203,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     final logoPath = isDark ? _logoDarkPath : _logoLightPath;
-    const headerBackground = Color(0xFF0A0C10);
-    final contentBackground = theme.colorScheme.surface;
+    const headerBackground = AppColors.canvasDark;
+    final contentBackground = isDark
+        ? AppColors.canvasDark
+        : AppColors.canvasLight;
     final credentialsGroupBackground = isDark
-        ? const Color(0xFF10151E)
-        : const Color(0xFFF7F9FD);
+        ? AppColors.surfaceElevated
+        : AppColors.surfaceSoft;
     final credentialsGroupBorder = isDark
-        ? const Color(0xFF2B3341)
-        : const Color(0xFFE1E7F0);
-    final inputFill = isDark ? const Color(0xFF171D27) : Colors.white;
+        ? AppColors.hairlineDark
+        : AppColors.hairlineLight;
+    final inputFill = isDark ? AppColors.surfaceDeep : AppColors.canvasLight;
     final inputBorder = isDark
-        ? const Color(0xFF353E4D)
-        : const Color(0xFFD9E0EB);
-    final inputLabelColor = isDark
-        ? const Color(0xFFD4DAE6)
-        : const Color(0xFF2F3642);
-    final inputHintColor = isDark
-        ? const Color(0xFF7E8797)
-        : const Color(0xFFA6ADB9);
+        ? AppColors.hairlineDarkOpaque
+        : AppColors.hairlineLight;
+    final inputLabelColor = isDark ? AppColors.onDark : AppColors.ink;
+    const inputHintColor = AppColors.stone;
+    // CTA assinatura Revolut: pílula branca sobre canvas escuro, preta sobre claro.
     final buttonBackground = isDark
-        ? const Color(0xFFE8EDF7)
-        : const Color(0xFF090B10);
-    final buttonForeground = isDark ? const Color(0xFF0D1016) : Colors.white;
+        ? AppColors.canvasLight
+        : AppColors.canvasDark;
+    final buttonForeground = isDark
+        ? AppColors.canvasDark
+        : AppColors.onDark;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -238,7 +240,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 fit: StackFit.expand,
                 children: [
                   const DecoratedBox(
-                    decoration: BoxDecoration(color: Color(0xFF0A0C10)),
+                    decoration: BoxDecoration(color: AppColors.canvasDark),
                   ),
                   const _HeaderPattern(),
                   Center(
@@ -326,7 +328,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                         decoration: BoxDecoration(
                                           color: credentialsGroupBackground,
                                           borderRadius: BorderRadius.circular(
-                                            18,
+                                            AppTheme.radiusLg,
                                           ),
                                           border: Border.all(
                                             color: credentialsGroupBorder,
@@ -363,7 +365,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                                   fontWeight: FontWeight.w600,
                                                   fontSize: 13,
                                                 ),
-                                                hintStyle: TextStyle(
+                                                hintStyle: const TextStyle(
                                                   color: inputHintColor,
                                                   fontWeight: FontWeight.w500,
                                                   fontSize: 13,
@@ -446,7 +448,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                                   fontWeight: FontWeight.w600,
                                                   fontSize: 13,
                                                 ),
-                                                hintStyle: TextStyle(
+                                                hintStyle: const TextStyle(
                                                   color: inputHintColor,
                                                   fontWeight: FontWeight.w500,
                                                   fontSize: 13,
@@ -536,10 +538,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           style: FilledButton.styleFrom(
                                             backgroundColor: buttonBackground,
                                             foregroundColor: buttonForeground,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
+                                            shape: const StadiumBorder(),
                                           ),
                                           child: authAction.isLoading
                                               ? SizedBox(
@@ -581,7 +580,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
-                            height: 44,
+                            height: 48,
                             child: OutlinedButton.icon(
                               onPressed: _openWhatsAppContact,
                               icon: const WhatsAppIcon(size: 18),
@@ -589,9 +588,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 'Entrar em contato no WhatsApp',
                               ),
                               style: OutlinedButton.styleFrom(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
+                                shape: const StadiumBorder(),
                               ),
                             ),
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../alunos/models/aluno.dart';
 import '../../../alunos/providers/alunos_providers.dart';
@@ -217,9 +218,11 @@ class _FormatSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? scheme.surfaceContainerLow : const Color(0xFFF1F5F9),
+        color: isDark ? scheme.surfaceContainerLow : AppColors.surfaceSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: isDark ? AppColors.hairlineDark : AppColors.hairlineLight,
+        ),
       ),
       child: Row(
         children: [

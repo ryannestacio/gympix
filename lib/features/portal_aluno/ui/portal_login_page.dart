@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/firebase_providers.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../providers/portal_auth_provider.dart';
 
@@ -143,14 +144,14 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final darkTheme = AppTheme.dark();
+    final scheme = darkTheme.colorScheme;
     final state = ref.watch(portalAuthProvider);
 
     return Theme(
-      data: AppTheme.dark(),
+      data: darkTheme,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0F1115),
+        backgroundColor: darkTheme.scaffoldBackgroundColor,
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingLg, vertical: AppTheme.spacingMd),
@@ -184,9 +185,9 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                     Text(
                       'GymPix Aluno',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: const Color(0xFFF0F1F5),
+                      style: darkTheme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -207,8 +208,8 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                             ? 'Acesse seu painel na $_gymName'
                             : 'Acesse seu painel com sua matrícula e senha',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: const Color(0xFF8F9BB3),
+                        style: darkTheme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     const SizedBox(height: 32),
@@ -232,7 +233,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                             Expanded(
                               child: Text(
                                 state.error!,
-                                style: theme.textTheme.bodyMedium?.copyWith(
+                                style: darkTheme.textTheme.bodyMedium?.copyWith(
                                   color: scheme.onErrorContainer,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -315,14 +316,15 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Botão Login
+                    // Botão Login (CTA assinatura Revolut: pílula branca sobre canvas preto)
                     FilledButton.icon(
                       onPressed: state.isLoading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                        ),
+                        backgroundColor: AppColors.canvasLight,
+                        foregroundColor: AppColors.canvasDark,
+                        minimumSize: const Size.fromHeight(48),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
                       ),
                       icon: state.isLoading
                           ? const SizedBox(
@@ -330,14 +332,16 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation(Colors.white),
+                                valueColor: AlwaysStoppedAnimation(
+                                  AppColors.canvasDark,
+                                ),
                               ),
                             )
                           : const Icon(Icons.login_rounded),
                       label: Text(
                         state.isLoading ? 'Autenticando...' : 'Acessar Painel',
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
                       ),
@@ -354,8 +358,8 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
             child: RichText(
               textAlign: TextAlign.center,
               text: TextSpan(
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF8F9BB3).withValues(alpha: 0.35),
+                style: darkTheme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.45),
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                 ),
@@ -364,7 +368,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                   TextSpan(
                     text: 'Ryan Estácio',
                     style: TextStyle(
-                      color: const Color(0xFF8F9BB3).withValues(alpha: 0.65),
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
                       decoration: TextDecoration.underline,
                     ),
                     recognizer: TapGestureRecognizer()

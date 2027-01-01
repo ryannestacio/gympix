@@ -365,9 +365,9 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
     if (authState.isRestoring) {
       return Theme(
         data: darkTheme,
-        child: const Scaffold(
-          backgroundColor: Color(0xFF0F1115),
-          body: Center(child: CircularProgressIndicator()),
+        child: Scaffold(
+          backgroundColor: darkTheme.scaffoldBackgroundColor,
+          body: const Center(child: CircularProgressIndicator()),
         ),
       );
     }
@@ -378,9 +378,9 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
       });
       return Theme(
         data: darkTheme,
-        child: const Scaffold(
-          backgroundColor: Color(0xFF0F1115),
-          body: Center(child: CircularProgressIndicator()),
+        child: Scaffold(
+          backgroundColor: darkTheme.scaffoldBackgroundColor,
+          body: const Center(child: CircularProgressIndicator()),
         ),
       );
     }
@@ -407,7 +407,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
     return Theme(
       data: darkTheme,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0F1115),
+        backgroundColor: darkTheme.scaffoldBackgroundColor,
         appBar: AppBar(
           title: Row(
             mainAxisSize: MainAxisSize.min,
@@ -491,7 +491,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
               textAlign: TextAlign.center,
               text: TextSpan(
                 style: darkTheme.textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF8F9BB3).withValues(alpha: 0.35),
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.45),
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                 ),
@@ -500,7 +500,7 @@ class _PortalPainelPageState extends ConsumerState<PortalPainelPage> {
                   TextSpan(
                     text: 'Ryan Estácio',
                     style: TextStyle(
-                      color: const Color(0xFF8F9BB3).withValues(alpha: 0.65),
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
                       decoration: TextDecoration.underline,
                     ),
                     recognizer: TapGestureRecognizer()
