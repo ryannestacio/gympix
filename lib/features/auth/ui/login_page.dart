@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,7 +20,6 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  static const _logoDarkPath = 'assets/images/logo-gympix-pb.png';
   static const _logoLightPath = 'assets/images/logo-gympix-colorida.png';
   static const _contactPhoneDigits = '5582982199052';
   static const _contactMessage =
@@ -28,6 +27,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   static final _emailRegex = RegExp(
     r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$",
   );
+
+  // Paleta visual espelhada do NextOS (src/app/login/page.tsx + globals.css).
+  static const _ink = Color(0xFF1F242D);
+  static const _wordmarkDark = Color(0xFF18181B);
+  static const _textSecondary = Color(0xFF52525B);
+  static const _textMuted = Color(0xFF71717A);
+  static const _placeholder = Color(0xFFA1A1AA);
+  static const _border = Color(0xFFD4D4D8);
+  static const _borderDisabled = Color(0xFFE4E4E7);
+  static const _errorColor = Color(0xFFDC2626);
 
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -89,6 +98,49 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
+  InputDecoration _inputDecoration({
+    required String hintText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: const TextStyle(
+        fontSize: 15,
+        color: _placeholder,
+        fontWeight: FontWeight.w400,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      suffixIcon: suffixIcon,
+      border: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: _border),
+      ),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: _border),
+      ),
+      disabledBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: _borderDisabled),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      errorBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: _errorColor),
+      ),
+      focusedErrorBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: _errorColor, width: 1.5),
+      ),
+    );
+  }
+
   Future<void> _openForgotPasswordDialog() async {
     final resetEmailController = TextEditingController(
       text: _emailController.text.trim(),
@@ -98,53 +150,90 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final confirmedEmail = await showDialog<String>(
       context: context,
       builder: (dialogCtx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-          ),
-          title: const Text('Recuperar senha'),
-          content: Form(
-            key: dialogFormKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Informe o email da sua academia para receber o link de redefinição de senha.',
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: resetEmailController,
-                  keyboardType: TextInputType.emailAddress,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    hintText: 'seuemail@exemplo.com',
+        return Theme(
+          data: AppTheme.light(),
+          child: AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.zero,
+              side: BorderSide(color: _border),
+            ),
+            title: const Text(
+              'Recuperar senha',
+              style: TextStyle(
+                color: _ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            content: Form(
+              key: dialogFormKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Informe o email da sua academia para receber o link de redefinição de senha.',
+                    style: TextStyle(color: _textSecondary, fontSize: 14),
                   ),
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-                    if (email.isEmpty) return 'Informe seu email.';
-                    if (!_emailRegex.hasMatch(email)) return 'Email invalido.';
-                    return null;
-                  },
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: resetEmailController,
+                    keyboardType: TextInputType.emailAddress,
+                    autofocus: true,
+                    style: const TextStyle(fontSize: 15, color: _ink),
+                    decoration: _inputDecoration(
+                      hintText: 'seuemail@exemplo.com',
+                    ).copyWith(
+                      labelText: 'Email',
+                      labelStyle: const TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                    validator: (value) {
+                      final email = value?.trim() ?? '';
+                      if (email.isEmpty) return 'Informe seu email.';
+                      if (!_emailRegex.hasMatch(email)) {
+                        return 'Email invalido.';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: _textSecondary,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero,
+                  ),
                 ),
-              ],
-            ),
+                child: const Text('Cancelar'),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (dialogFormKey.currentState?.validate() ?? false) {
+                    Navigator.of(dialogCtx).pop(
+                      resetEmailController.text.trim(),
+                    );
+                  }
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: _ink,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero,
+                  ),
+                ),
+                child: const Text('Enviar link'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: const Text('Cancelar'),
-            ),
-            TextButton(
-              onPressed: () {
-                if (dialogFormKey.currentState?.validate() ?? false) {
-                  Navigator.of(dialogCtx).pop(resetEmailController.text.trim());
-                }
-              },
-              child: const Text('Enviar link'),
-            ),
-          ],
         );
       },
     );
@@ -170,10 +259,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final authAction = ref.watch(authControllerProvider);
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final isDark = theme.brightness == Brightness.dark;
+    final isWide = MediaQuery.sizeOf(context).width >= 640;
 
     ref.listen(authControllerProvider, (previous, next) {
       if (next.hasError) {
@@ -202,96 +288,82 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     });
 
-    final logoPath = isDark ? _logoDarkPath : _logoLightPath;
-    const headerBackground = AppColors.canvasDark;
-    final contentBackground = isDark
-        ? AppColors.canvasDark
-        : AppColors.canvasLight;
-    final credentialsGroupBackground = isDark
-        ? AppColors.surfaceElevated
-        : AppColors.surfaceSoft;
-    final credentialsGroupBorder = isDark
-        ? AppColors.hairlineDark
-        : AppColors.hairlineLight;
-    final inputFill = isDark ? AppColors.surfaceDeep : AppColors.canvasLight;
-    final inputBorder = isDark
-        ? AppColors.hairlineDarkOpaque
-        : AppColors.hairlineLight;
-    final inputLabelColor = isDark ? AppColors.onDark : AppColors.ink;
-    const inputHintColor = AppColors.stone;
-    // CTA assinatura Revolut: pílula branca sobre canvas escuro, preta sobre claro.
-    final buttonBackground = isDark
-        ? AppColors.canvasLight
-        : AppColors.canvasDark;
-    final buttonForeground = isDark
-        ? AppColors.canvasDark
-        : AppColors.onDark;
-
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: headerBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            SizedBox(
-              height: 220,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const DecoratedBox(
-                    decoration: BoxDecoration(color: AppColors.canvasDark),
-                  ),
-                  const _HeaderPattern(),
-                  Center(
-                    child: Container(
-                      width: 82,
-                      height: 82,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Image.asset(
-                        logoPath,
-                        fit: BoxFit.contain,
-                        cacheWidth: 164,
-                        semanticLabel: 'Logo GymPix',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: contentBackground,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(46),
-                  ),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24,
-                    30,
-                    24,
-                    24 + MediaQuery.of(context).padding.bottom,
-                  ),
+    return Theme(
+      data: AppTheme.light(),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: SingleChildScrollView(
-                              padding: EdgeInsets.only(
-                                bottom: keyboardInset + AppTheme.spacingLg,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 40,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 448),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Cabeçalho limpo no padrão NextOS: wordmark + logo sobre divisória 1.5px.
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 20,
                               ),
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: _border,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text.rich(
+                                    TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.75,
+                                        height: 1.1,
+                                        color: _wordmarkDark,
+                                      ),
+                                      children: [
+                                        TextSpan(text: 'Gym'),
+                                        TextSpan(
+                                          text: 'Pix',
+                                          style: TextStyle(
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Image.asset(
+                                    _logoLightPath,
+                                    height: 40,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 164,
+                                    semanticLabel: 'Logo GymPix',
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.all(isWide ? 32 : 24),
                               child: AutofillGroup(
                                 child: Form(
                                   key: _formKey,
@@ -299,260 +371,263 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      Text(
-                                        'Entrar',
-                                        textAlign: TextAlign.center,
-                                        style: textTheme.headlineSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                      const SizedBox(
-                                        height: AppTheme.spacingXs,
-                                      ),
-                                      Text(
-                                        'Use seu email e senha para acessar o GymPix',
-                                        textAlign: TextAlign.center,
-                                        style: textTheme.bodySmall?.copyWith(
-                                          fontSize: 13,
-                                          color: theme
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                      const Text(
+                                        'Entrar no sistema',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          color: _ink,
+                                          letterSpacing: -0.3,
                                         ),
                                       ),
-                                      const SizedBox(
-                                        height: AppTheme.spacingLg,
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Use seu email e senha para acessar o GymPix.',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w400,
+                                          color: _textSecondary,
+                                          height: 1.4,
+                                        ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.all(16),
-                                        decoration: BoxDecoration(
-                                          color: credentialsGroupBackground,
-                                          borderRadius: BorderRadius.circular(
-                                            AppTheme.radiusLg,
+                                      const SizedBox(height: 20),
+                                      const Text(
+                                        'Email',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      TextFormField(
+                                        controller: _emailController,
+                                        autofillHints: const [
+                                          AutofillHints.username,
+                                        ],
+                                        keyboardType:
+                                            TextInputType.emailAddress,
+                                        textInputAction: TextInputAction.next,
+                                        enabled: !authAction.isLoading,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: _ink,
+                                        ),
+                                        decoration: _inputDecoration(
+                                          hintText: 'seuemail@exemplo.com',
+                                        ),
+                                        validator: (value) {
+                                          final email = value?.trim() ?? '';
+                                          if (email.isEmpty) {
+                                            return 'Informe seu email.';
+                                          }
+                                          if (!_emailRegex.hasMatch(email)) {
+                                            return 'Email invalido.';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Senha',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      TextFormField(
+                                        controller: _passwordController,
+                                        autofillHints: const [
+                                          AutofillHints.password,
+                                        ],
+                                        obscureText: _obscurePassword,
+                                        textInputAction: TextInputAction.done,
+                                        enabled: !authAction.isLoading,
+                                        onFieldSubmitted: (_) => _onSubmit(),
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: _ink,
+                                        ),
+                                        decoration: _inputDecoration(
+                                          hintText:
+                                              '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022',
+                                          suffixIcon: IconButton(
+                                            tooltip: _obscurePassword
+                                                ? 'Mostrar senha'
+                                                : 'Ocultar senha',
+                                            onPressed: () {
+                                              setState(() {
+                                                _obscurePassword =
+                                                    !_obscurePassword;
+                                              });
+                                            },
+                                            icon: Icon(
+                                              _obscurePassword
+                                                  ? Icons.visibility_outlined
+                                                  : Icons
+                                                        .visibility_off_outlined,
+                                              color: _textMuted,
+                                              size: 20,
+                                            ),
                                           ),
-                                          border: Border.all(
-                                            color: credentialsGroupBorder,
-                                          ),
                                         ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            TextFormField(
-                                              controller: _emailController,
-                                              autofillHints: const [
-                                                AutofillHints.username,
-                                              ],
-                                              keyboardType:
-                                                  TextInputType.emailAddress,
-                                              textInputAction:
-                                                  TextInputAction.next,
-                                              enabled: !authAction.isLoading,
-                                              decoration: InputDecoration(
-                                                labelText: 'Email',
-                                                hintText:
-                                                    'seuemail@exemplo.com',
-                                                floatingLabelBehavior:
-                                                    FloatingLabelBehavior
-                                                        .always,
-                                                labelStyle: TextStyle(
-                                                  color: inputLabelColor,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 13,
-                                                ),
-                                                floatingLabelStyle: TextStyle(
-                                                  color: inputLabelColor,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 13,
-                                                ),
-                                                hintStyle: const TextStyle(
-                                                  color: inputHintColor,
-                                                  fontWeight: FontWeight.w500,
-                                                  fontSize: 13,
-                                                ),
-                                                filled: true,
-                                                fillColor: inputFill,
-                                                contentPadding:
-                                                    const EdgeInsets.fromLTRB(
-                                                      14,
-                                                      19,
-                                                      14,
-                                                      12,
-                                                    ),
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: inputBorder,
-                                                      ),
-                                                    ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: theme
-                                                            .colorScheme
-                                                            .primary,
-                                                        width: 1.2,
-                                                      ),
-                                                    ),
-                                              ),
-                                              validator: (value) {
-                                                final email =
-                                                    value?.trim() ?? '';
-                                                if (email.isEmpty) {
-                                                  return 'Informe seu email.';
-                                                }
-                                                if (!_emailRegex.hasMatch(
-                                                  email,
-                                                )) {
-                                                  return 'Email invalido.';
-                                                }
-                                                return null;
-                                              },
-                                            ),
-                                            const SizedBox(
-                                              height: AppTheme.spacingSm,
-                                            ),
-                                            TextFormField(
-                                              controller: _passwordController,
-                                              autofillHints: const [
-                                                AutofillHints.password,
-                                              ],
-                                              obscureText: _obscurePassword,
-                                              textInputAction:
-                                                  TextInputAction.done,
-                                              enabled: !authAction.isLoading,
-                                              onFieldSubmitted: (_) =>
-                                                  _onSubmit(),
-                                              decoration: InputDecoration(
-                                                labelText: 'Senha',
-                                                hintText:
-                                                    '\u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022',
-                                                floatingLabelBehavior:
-                                                    FloatingLabelBehavior
-                                                        .always,
-                                                labelStyle: TextStyle(
-                                                  color: inputLabelColor,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 13,
-                                                ),
-                                                floatingLabelStyle: TextStyle(
-                                                  color: inputLabelColor,
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 13,
-                                                ),
-                                                hintStyle: const TextStyle(
-                                                  color: inputHintColor,
-                                                  fontWeight: FontWeight.w500,
-                                                  fontSize: 13,
-                                                ),
-                                                filled: true,
-                                                fillColor: inputFill,
-                                                contentPadding:
-                                                    const EdgeInsets.fromLTRB(
-                                                      14,
-                                                      19,
-                                                      14,
-                                                      12,
-                                                    ),
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: inputBorder,
-                                                      ),
-                                                    ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: theme
-                                                            .colorScheme
-                                                            .primary,
-                                                        width: 1.2,
-                                                      ),
-                                                    ),
-                                                suffixIcon: IconButton(
-                                                  tooltip: _obscurePassword
-                                                      ? 'Mostrar senha'
-                                                      : 'Ocultar senha',
-                                                  onPressed: () {
-                                                    setState(() {
-                                                      _obscurePassword =
-                                                          !_obscurePassword;
-                                                    });
-                                                  },
-                                                  icon: Icon(
-                                                    _obscurePassword
-                                                        ? Icons
-                                                              .visibility_outlined
-                                                        : Icons
-                                                              .visibility_off_outlined,
-                                                  ),
-                                                ),
-                                              ),
-                                              validator: (value) {
-                                                final password = value ?? '';
-                                                if (password.isEmpty) {
-                                                  return 'Informe sua senha.';
-                                                }
-                                                return null;
-                                              },
-                                            ),
-                                          ],
-                                        ),
+                                        validator: (value) {
+                                          final password = value ?? '';
+                                          if (password.isEmpty) {
+                                            return 'Informe sua senha.';
+                                          }
+                                          return null;
+                                        },
                                       ),
+                                      const SizedBox(height: 10),
                                       Align(
                                         alignment: Alignment.centerRight,
                                         child: TextButton(
                                           onPressed: authAction.isLoading
                                               ? null
                                               : _openForgotPasswordDialog,
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: _textSecondary,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 4,
+                                            ),
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.zero,
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
                                           child: const Text(
                                             'Esqueci minha senha?',
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(
-                                        height: AppTheme.spacingSm,
-                                      ),
+                                      const SizedBox(height: 16),
                                       SizedBox(
-                                        height: 48,
+                                        height: 44,
                                         child: FilledButton(
                                           onPressed: authAction.isLoading
                                               ? null
                                               : _onSubmit,
                                           style: FilledButton.styleFrom(
-                                            backgroundColor: buttonBackground,
-                                            foregroundColor: buttonForeground,
-                                            shape: const StadiumBorder(),
+                                            backgroundColor: _ink,
+                                            foregroundColor: Colors.white,
+                                            disabledBackgroundColor: _ink
+                                                .withValues(alpha: 0.6),
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.zero,
+                                            ),
+                                            elevation: 0,
+                                            textStyle: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                           child: authAction.isLoading
-                                              ? SizedBox(
+                                              ? const SizedBox(
                                                   width: 18,
                                                   height: 18,
-                                                  child: CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                    valueColor:
-                                                        AlwaysStoppedAnimation<
-                                                          Color
-                                                        >(buttonForeground),
-                                                  ),
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                              Color
+                                                            >(Colors.white),
+                                                      ),
                                                 )
                                               : const Text('Entrar'),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 22),
+                                      const Row(
+                                        children: [
+                                          Expanded(
+                                            child: Divider(
+                                              color: _border,
+                                              thickness: 1,
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                            child: Text(
+                                              'ou',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: _textMuted,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Divider(
+                                              color: _border,
+                                              thickness: 1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Quer levar o GymPix para sua academia?',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Entre em contato para obter o app.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: _textSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      SizedBox(
+                                        height: 44,
+                                        child: OutlinedButton.icon(
+                                          onPressed: _openWhatsAppContact,
+                                          icon: const WhatsAppIcon(size: 18),
+                                          label: const Text(
+                                            'Entrar em contato no WhatsApp',
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            backgroundColor: Colors.white,
+                                            foregroundColor: _ink,
+                                            side: const BorderSide(
+                                              color: _border,
+                                            ),
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.zero,
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+                                      const Text(
+                                        'Todos os direitos reservados a Ryan Estácio',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: _textMuted,
                                         ),
                                       ),
                                     ],
@@ -560,196 +635,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 22),
-                          Text(
-                            'Quer levar o GymPix para sua academia?',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Entre em contato para obter o app.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 13,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            height: 48,
-                            child: OutlinedButton.icon(
-                              onPressed: _openWhatsAppContact,
-                              icon: const WhatsAppIcon(size: 18),
-                              label: const Text(
-                                'Entrar em contato no WhatsApp',
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                shape: const StadiumBorder(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Todos os direitos reservados a Ryan Estácio',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _HeaderPattern extends StatelessWidget {
-  const _HeaderPattern();
-
-  @override
-  Widget build(BuildContext context) {
-    return const IgnorePointer(
-      child: Stack(
-        children: [
-          _PatternShape(
-            left: -48,
-            top: -12,
-            width: 108,
-            height: 108,
-            radius: 54,
-            opacity: 0.18,
-          ),
-          _PatternShape(
-            left: 54,
-            top: -8,
-            width: 82,
-            height: 82,
-            radius: 16,
-            rotateDegrees: 45,
-            opacity: 0.14,
-          ),
-          _PatternShape(
-            right: -28,
-            top: 10,
-            width: 92,
-            height: 92,
-            radius: 18,
-            opacity: 0.15,
-          ),
-          _PatternShape(
-            left: 10,
-            top: 68,
-            width: 84,
-            height: 84,
-            radius: 42,
-            opacity: 0.17,
-          ),
-          _PatternShape(
-            left: 102,
-            top: 74,
-            width: 98,
-            height: 98,
-            radius: 18,
-            rotateDegrees: 45,
-            opacity: 0.12,
-          ),
-          _PatternShape(
-            right: 32,
-            top: 64,
-            width: 110,
-            height: 110,
-            radius: 55,
-            opacity: 0.17,
-          ),
-          _PatternShape(
-            left: -30,
-            bottom: -38,
-            width: 120,
-            height: 120,
-            radius: 60,
-            opacity: 0.16,
-          ),
-          _PatternShape(
-            left: 98,
-            bottom: -32,
-            width: 92,
-            height: 92,
-            radius: 46,
-            opacity: 0.14,
-          ),
-          _PatternShape(
-            right: -18,
-            bottom: -42,
-            width: 124,
-            height: 124,
-            radius: 18,
-            rotateDegrees: 45,
-            opacity: 0.14,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PatternShape extends StatelessWidget {
-  const _PatternShape({
-    this.left,
-    this.right,
-    this.top,
-    this.bottom,
-    required this.width,
-    required this.height,
-    required this.radius,
-    required this.opacity,
-    this.rotateDegrees,
-  });
-
-  final double? left;
-  final double? right;
-  final double? top;
-  final double? bottom;
-  final double width;
-  final double height;
-  final double radius;
-  final double opacity;
-  final double? rotateDegrees;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget child = DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: opacity),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      child: const SizedBox.expand(),
-    );
-
-    if (rotateDegrees != null) {
-      child = Transform.rotate(
-        angle: (rotateDegrees! * 3.141592653589793) / 180,
-        child: child,
-      );
-    }
-
-    return Positioned(
-      left: left,
-      right: right,
-      top: top,
-      bottom: bottom,
-      child: SizedBox(width: width, height: height, child: child),
     );
   }
 }
