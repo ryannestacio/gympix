@@ -41,8 +41,8 @@ class AppThemeExtensions extends ThemeExtension<AppThemeExtensions> {
 
   static const AppThemeExtensions light = AppThemeExtensions(
     success: AppColors.accentLightGreen,
-    warning: AppColors.accentWarning,
-    info: AppColors.accentBlueLink,
+    warning: AppColors.warningText,
+    info: AppColors.primaryDeep,
   );
 
   static const AppThemeExtensions dark = AppThemeExtensions(

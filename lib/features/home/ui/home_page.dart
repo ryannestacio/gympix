@@ -14,6 +14,8 @@ import '../../alunos/ui/widgets/fila_cobranca_sheet.dart';
 import '../../configuracoes/providers/config_providers.dart';
 import '../../relatorios/ui/widgets/report_export_sheet.dart';
 
+import 'widgets/dashboard_stats.dart';
+
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
@@ -54,7 +56,6 @@ class HomePage extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final ext = AppThemeExtensions.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isWide = MediaQuery.sizeOf(context).width >= 720;
     final isDesktopShell = MediaQuery.sizeOf(context).width >= 900;
     final logoPath = isDark
         ? 'assets/images/logo-gympix-pb.png'
@@ -69,27 +70,25 @@ class HomePage extends ConsumerWidget {
         onboardingReady && (!hasPix || !hasMensalidade || !hasSlug);
 
     final statCards = <Widget>[
-      _StatCard(
+      DashboardStatCard(
         label: 'Alunos ativos',
         value: '${stats.totalAlunos}',
         icon: Icons.people_outline_rounded,
         color: scheme.primary,
-        useGradient: true,
         index: 0,
         onTap: () =>
             _navigateToAlunosWithFilter(context, ref, AlunoFiltro.todos),
       ),
-      _StatCard(
+      DashboardStatCard(
         label: 'Recebido no mês',
         value: _formatMoney(stats.recebidoMes),
         icon: Icons.trending_up_rounded,
         color: ext.success,
-        useGradient: true,
         index: 1,
         onTap: () =>
             _navigateToAlunosWithFilter(context, ref, AlunoFiltro.pagos),
       ),
-      _StatCard(
+      DashboardStatCard(
         label: 'Pendentes',
         value: '${stats.pendentes}',
         icon: Icons.schedule_rounded,
@@ -98,7 +97,7 @@ class HomePage extends ConsumerWidget {
         onTap: () =>
             _navigateToAlunosWithFilter(context, ref, AlunoFiltro.pendentes),
       ),
-      _StatCard(
+      DashboardStatCard(
         label: 'Atrasados',
         value: '${stats.atrasados}',
         icon: Icons.warning_amber_rounded,
@@ -107,7 +106,7 @@ class HomePage extends ConsumerWidget {
         onTap: () =>
             _navigateToAlunosWithFilter(context, ref, AlunoFiltro.atrasados),
       ),
-      _StatCard(
+      DashboardStatCard(
         label: 'Em aberto total',
         value: _formatMoney(stats.emAbertoAcumulado),
         icon: Icons.account_balance_wallet_outlined,
@@ -116,8 +115,10 @@ class HomePage extends ConsumerWidget {
         onTap: () =>
             _navigateToAlunosWithFilter(context, ref, AlunoFiltro.atrasados),
       ),
-      _StatCard(
-        label: 'Previsto (${stats.inadimplenciaPercent.toStringAsFixed(0)}% inad.)',
+      DashboardStatCard(
+        label: 'Previsto',
+        caption:
+            '${stats.inadimplenciaPercent.toStringAsFixed(0)}% de inadimplência',
         value: _formatMoney(stats.previstoMes),
         icon: Icons.assessment_outlined,
         color: scheme.secondary,
@@ -183,10 +184,8 @@ class HomePage extends ConsumerWidget {
                     ),
                     if (vencidos.isNotEmpty)
                       FilledButton.tonalIcon(
-                        onPressed: () => FilaCobrancaSheet.show(
-                          context,
-                          alunos: vencidos,
-                        ),
+                        onPressed: () =>
+                            FilaCobrancaSheet.show(context, alunos: vencidos),
                         style: FilledButton.styleFrom(
                           shape: const StadiumBorder(),
                         ),
@@ -236,10 +235,7 @@ class HomePage extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: AppTheme.spacingMd),
-                    _ResponsiveStatsGrid(
-                      columns: isWide ? 3 : 2,
-                      children: statCards,
-                    ),
+                    DashboardStatsGrid(children: statCards),
                     const SizedBox(height: AppTheme.spacingLg),
                     Text(
                       'Vencimentos e Pendências',
@@ -297,7 +293,8 @@ class HomePage extends ConsumerWidget {
                     _ActionTile(
                       icon: Icons.ios_share_rounded,
                       title: 'Exportar relatórios (PDF e CSV)',
-                      subtitle: 'Balanço mensal, competências e ficha cadastral',
+                      subtitle:
+                          'Balanço mensal, competências e ficha cadastral',
                       onTap: () => ReportExportSheet.show(context),
                     ),
                     SizedBox(height: isDesktopShell ? 36 : 104),
@@ -313,42 +310,6 @@ class HomePage extends ConsumerWidget {
 
   String _formatMoney(double value) {
     return _currencyFormatter.format(value);
-  }
-}
-
-class _ResponsiveStatsGrid extends StatelessWidget {
-  const _ResponsiveStatsGrid({
-    required this.columns,
-    required this.children,
-  });
-
-  final int columns;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += columns) {
-      final slice = children.skip(i).take(columns).toList();
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(
-            bottom: i + columns < children.length ? AppTheme.spacingSm : 0,
-          ),
-          child: Row(
-            children: [
-              for (var j = 0; j < columns; j++) ...[
-                if (j > 0) const SizedBox(width: AppTheme.spacingSm),
-                Expanded(
-                  child: j < slice.length ? slice[j] : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
   }
 }
 
@@ -792,130 +753,6 @@ class AlunosListPopupSheet extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.index,
-    this.useGradient = false,
-    this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final int index;
-  final bool useGradient;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 280 + (index * 60)),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) {
-        return Transform.scale(
-          scale: 0.96 + (0.04 * t),
-          child: Opacity(opacity: t, child: child),
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: useGradient ? null : scheme.surface,
-          gradient: useGradient
-              ? LinearGradient(
-                  colors: [
-                    color,
-                    color.withValues(alpha: isDark ? 0.85 : 0.92),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: useGradient
-              ? null
-              : Border.all(
-                  color: isDark
-                      ? AppColors.hairlineDark
-                      : AppColors.hairlineLight,
-                ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            child: Padding(
-              padding: const EdgeInsets.all(AppTheme.spacingMd),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(AppTheme.spacingXs),
-                        decoration: BoxDecoration(
-                          color: useGradient
-                              ? Colors.white.withValues(alpha: 0.2)
-                              : color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                        ),
-                        child: Icon(
-                          icon,
-                          size: 22,
-                          color: useGradient ? Colors.white : color,
-                        ),
-                      ),
-                      if (onTap != null)
-                        Icon(
-                          Icons.arrow_outward_rounded,
-                          size: 16,
-                          color: useGradient
-                              ? Colors.white.withValues(alpha: 0.75)
-                              : scheme.onSurfaceVariant.withValues(alpha: 0.6),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTheme.spacingSm),
-                  Text(
-                    value,
-                    style: textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: useGradient ? Colors.white : scheme.onSurface,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: useGradient
-                          ? Colors.white.withValues(alpha: 0.9)
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

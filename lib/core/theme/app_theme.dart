@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_theme_extensions.dart';
 
-/// Tokens de layout e temas Material 3 alinhados ao `DESIGN.md` do **Revolut**.
+/// Tokens de layout e temas Material 3 alinhados ao `DESIGN.md` do **GymPix**.
 class AppTheme {
   AppTheme._();
 
   // --- Border Radius (`DESIGN.md` `rounded`) ---
   static const double radiusNone = 0;
   static const double radiusXs = 8; // rounded.sm
-  static const double radiusSm = 12; // rounded.md (inputs, tiles compactos)
-  static const double radiusMd = 20; // rounded.lg (cards de conteúdo)
-  static const double radiusLg = 20; // rounded.lg (feature/plan cards, diálogos)
+  static const double radiusSm = 10;
+  static const double radiusMd = 16;
+  static const double radiusLg = 16;
   static const double radiusXl = 28; // rounded.xl (sheets, containers amplos)
   static const double radiusFull = 9999; // rounded.full (pills, botões, badges)
 
@@ -35,14 +35,14 @@ class AppTheme {
     'sans-serif',
   ];
 
-  // --- Light theme (Revolut catalogue mode) ---
+  // --- Light theme (GymPix catalogue mode) ---
   static ThemeData light() {
     const scheme = ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
-      primaryContainer: Color(0xFFECEEFE),
+      primaryContainer: Color(0xFFEEEAFE),
       onPrimaryContainer: AppColors.primaryDeep,
-      secondary: AppColors.mute,
+      secondary: AppColors.graphite,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.surfaceSoft,
       onSecondaryContainer: AppColors.ink,
@@ -65,12 +65,12 @@ class AppTheme {
     );
   }
 
-  // --- Dark theme (Revolut stark black storytelling canvas) ---
+  // --- Dark theme (GymPix stark black storytelling canvas) ---
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
       primary: AppColors.primaryBright,
-      onPrimary: AppColors.onPrimary,
-      primaryContainer: Color(0xFF1F2259),
+      onPrimary: AppColors.canvasDark,
+      primaryContainer: Color(0xFF352D69),
       onPrimaryContainer: Color(0xFFE4E6FF),
       secondary: AppColors.onDarkMuteOpaque,
       onSecondary: AppColors.canvasDark,
@@ -106,12 +106,32 @@ class AppTheme {
     final hairline = isDark ? AppColors.hairlineDark : AppColors.hairlineLight;
     final inputBorderColor = isDark
         ? AppColors.hairlineDarkOpaque
-        : AppColors.hairlineLight;
+        : AppColors.inputBorder;
     final outlineButtonBorderColor = isDark
         ? AppColors.hairlineDarkOpaque
-        : AppColors.hairlineStrong;
+        : AppColors.inputBorder;
 
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radiusSm),
+    );
     return ThemeData(
+      dataTableTheme: DataTableThemeData(
+        horizontalMargin: spacingMd,
+        columnSpacing: spacingLg,
+        headingRowHeight: 44,
+        dataRowMinHeight: 44,
+        headingRowColor: WidgetStatePropertyAll(scheme.surfaceContainerLow),
+        headingTextStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurfaceVariant,
+        ),
+        dataTextStyle: TextStyle(
+          fontSize: 14,
+          color: scheme.onSurface,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: fontFamily,
@@ -162,22 +182,30 @@ class AppTheme {
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 16,
+          vertical: 10,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-          shape: const StadiumBorder(),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(
+            horizontal: spacingMd,
+            vertical: 10,
+          ),
+          shape: buttonShape,
+          disabledBackgroundColor: scheme.primary.withValues(alpha: 0.45),
+          disabledForegroundColor: scheme.onPrimary,
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-          shape: const StadiumBorder(),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(
+            horizontal: spacingMd,
+            vertical: 10,
+          ),
+          shape: buttonShape,
           side: BorderSide(color: outlineButtonBorderColor),
         ),
       ),
@@ -201,11 +229,7 @@ class AppTheme {
             ? AppColors.surfaceElevated
             : AppColors.surfaceSoft,
       ),
-      dividerTheme: DividerThemeData(
-        color: hairline,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: hairline, thickness: 1, space: 1),
       popupMenuTheme: PopupMenuThemeData(
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -262,30 +286,31 @@ class AppTheme {
         color: onSurface,
       ),
       headlineLarge: TextStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w500,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
         height: 1.19,
         letterSpacing: -0.32,
         color: onSurface,
       ),
       headlineMedium: TextStyle(
+        fontFeatures: const [FontFeature.tabularFigures()],
         fontSize: 24,
-        fontWeight: FontWeight.w500,
-        height: 1.33,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
         letterSpacing: -0.24,
         color: onSurface,
       ),
       headlineSmall: TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w500,
-        height: 1.40,
+        fontWeight: FontWeight.w700,
+        height: 1.30,
         letterSpacing: -0.20,
         color: onSurface,
       ),
       titleLarge: TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w500,
-        height: 1.40,
+        fontWeight: FontWeight.w700,
+        height: 1.30,
         letterSpacing: 0,
         color: onSurface,
       ),
@@ -332,8 +357,8 @@ class AppTheme {
         color: onSurface,
       ),
       labelMedium: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
         height: 1.40,
         color: onSurfaceVariant,
       ),

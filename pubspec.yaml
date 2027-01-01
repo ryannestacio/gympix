@@ -49,5 +49,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
   assets:
+    - assets/fonts/OFL.txt
     - assets/images/

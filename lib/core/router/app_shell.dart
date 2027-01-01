@@ -12,7 +12,7 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
   static const double desktopBreakpoint = 900;
-  static const double maxContentWidth = 1140;
+  static const double maxContentWidth = 1280;
   static String get _homePath => '/';
 
   static const List<_NavItem> _items = [
