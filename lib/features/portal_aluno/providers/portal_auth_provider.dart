@@ -1,10 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+import 'portal_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/constants/firestore_paths.dart';
 import '../../../core/providers/firebase_providers.dart';
-import '../../../core/utils/password_hasher.dart';
+
 import '../../../core/utils/portal_session_storage/portal_session_storage.dart';
 import '../../alunos/models/aluno.dart';
 import '../../alunos/repository/aluno_mapper.dart';
@@ -15,195 +16,127 @@ part 'portal_auth_provider.g.dart';
 class PortalAuthState {
   const PortalAuthState({
     this.aluno,
+    this.pixCode,
     this.isLoading = false,
     this.isRestoring = false,
     this.error,
   });
 
   final Aluno? aluno;
+  final String? pixCode;
   final bool isLoading;
   final bool isRestoring;
   final String? error;
-
-  PortalAuthState copyWith({
-    Aluno? aluno,
-    bool? isLoading,
-    bool? isRestoring,
-    String? error,
-    bool clearAluno = false,
-    bool clearError = false,
-  }) {
-    return PortalAuthState(
-      aluno: clearAluno ? null : (aluno ?? this.aluno),
-      isLoading: isLoading ?? this.isLoading,
-      isRestoring: isRestoring ?? this.isRestoring,
-      error: clearError ? null : (error ?? this.error),
-    );
-  }
 }
 
 @riverpod
 class PortalAuth extends _$PortalAuth {
+  Timer? _expiry;
+  int _attempt = 0;
   @override
   PortalAuthState build() {
+    ref.onDispose(() => _expiry?.cancel());
     final saved = loadPortalSession();
     if (saved != null) {
-      Future.microtask(() => _restoreSavedSession(saved));
+      final attempt = ++_attempt;
+      scheduleMicrotask(() {
+        if (ref.mounted && _attempt == attempt) {
+          unawaited(_open(_sessionRequest(saved, 'restore'), attempt));
+        }
+      });
       return const PortalAuthState(isRestoring: true);
     }
     return const PortalAuthState();
   }
 
-  Future<void> _restoreSavedSession(StoredPortalSession saved) async {
+  Map<String, String> _sessionRequest(
+    StoredPortalSession saved,
+    String action,
+  ) => {
+    'action': action,
+    'matricula': saved.matricula,
+    'tenantId': saved.tenantId,
+    'token': saved.token,
+  };
+
+  Future<bool> login(
+    String matricula,
+    String senha,
+    String tenantId, {
+    String? code,
+  }) {
+    _expiry?.cancel();
+    clearPortalSession();
+    state = const PortalAuthState(isLoading: true);
+    return _open({
+      'action': code == null ? 'login' : 'activate',
+      'matricula': matricula.trim(),
+      'senha': senha,
+      'tenantId': tenantId.trim(),
+      if (code != null) 'code': code.trim(),
+    }, ++_attempt);
+  }
+
+  Future<bool> _open(Map<String, String> body, int attempt) async {
     try {
-      final firestore = ref.read(firestoreProvider);
-      final aluno = await _fetchPortalAluno(
-        firestore: firestore,
-        tenantId: saved.tenantId,
-        matricula: saved.matricula,
-      );
-      if (aluno == null || !aluno.ativo) {
+      final result = await ref.read(portalApiProvider).request(body);
+      if (!ref.mounted || attempt != _attempt) return false;
+      if (result == null) {
         clearPortalSession();
-        state = const PortalAuthState();
-        return;
-      }
-      state = PortalAuthState(
-        aluno: aluno.tenantId == null
-            ? aluno.copyWith(tenantId: saved.tenantId)
-            : aluno,
-      );
-    } catch (_) {
-      state = const PortalAuthState();
-    }
-  }
-
-  Future<Aluno?> _fetchPortalAluno({
-    required FirebaseFirestore firestore,
-    required String tenantId,
-    required String matricula,
-  }) async {
-    final cleanTenant = tenantId.trim();
-    final cleanMatricula = matricula.trim();
-    final matriculaKey = PasswordHasher.normalizeMatriculaKey(cleanMatricula);
-
-    // 1. Tenta projeção pública sanitizada O(1) (`portal_alunos/{matriculaKey}`).
-    try {
-      final portalDoc = await firestore
-          .collection(FirestoreCollections.tenants)
-          .doc(cleanTenant)
-          .collection(FirestoreCollections.portalAlunos)
-          .doc(matriculaKey)
-          .get();
-      if (portalDoc.exists) {
-        return AlunoMapper.fromDoc(portalDoc);
-      }
-    } catch (_) {
-      // Fallback abaixo para compatibilidade com fakes de teste ou base pré-migração.
-    }
-
-    // 2. Fallback compatível com coleção `alunos`.
-    final query = await firestore
-        .collection(FirestoreCollections.tenants)
-        .doc(cleanTenant)
-        .collection(FirestoreCollections.alunos)
-        .where('matricula', isEqualTo: cleanMatricula)
-        .limit(1)
-        .get();
-
-    if (query.docs.isEmpty) return null;
-    return AlunoMapper.fromDoc(query.docs.first);
-  }
-
-  Future<bool> login(String matricula, String senha, String tenantId) async {
-    state = state.copyWith(
-      isLoading: true,
-      isRestoring: false,
-      clearError: true,
-    );
-    try {
-      final firestore = ref.read(firestoreProvider);
-      final cleanTenant = tenantId.trim();
-      final cleanMatricula = matricula.trim();
-
-      if (cleanTenant.isEmpty) {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Código da academia não informado.',
+        state = const PortalAuthState(
+          error:
+              'Acesso inválido ou expirado. Verifique os dados ou solicite um novo código à academia. Após 5 tentativas, aguarde 15 minutos.',
         );
         return false;
       }
-
-      final found = await _fetchPortalAluno(
-        firestore: firestore,
-        tenantId: cleanTenant,
-        matricula: cleanMatricula,
-      );
-
-      if (found == null) {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Matrícula não cadastrada.',
-        );
-        return false;
+      final data = result['aluno'] as Map<String, dynamic>;
+      final aluno = AlunoMapper.fromData(data, id: data['alunoId'] as String);
+      final remaining = DateTime.fromMillisecondsSinceEpoch(
+        result['expiresAt'] as int,
+      ).difference(DateTime.now());
+      final token = result['token'] as String;
+      if (remaining <= Duration.zero ||
+          token.isEmpty ||
+          !aluno.ativo ||
+          aluno.tenantId != body['tenantId'] ||
+          aluno.matricula?.toUpperCase() != body['matricula']!.toUpperCase()) {
+        throw const FormatException();
       }
-
-      if (!found.ativo) {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Este aluno está inativo no sistema.',
-        );
-        return false;
-      }
-
-      final effectiveMatricula =
-          (found.matricula ?? '').trim().isEmpty ? cleanMatricula : found.matricula!.trim();
-      final passwordOk = PasswordHasher.verifyPortalPassword(
-        tenantId: found.tenantId ?? cleanTenant,
-        matricula: effectiveMatricula,
-        candidateSenha: senha,
-        storedHash: found.senhaHash,
-        legacyPlainSenha: found.senha,
-      );
-
-      if (!passwordOk) {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Senha incorreta.',
-        );
-        return false;
-      }
-
-      final resolvedAluno = found.tenantId == null
-          ? found.copyWith(tenantId: cleanTenant)
-          : found;
-
       savePortalSession(
         StoredPortalSession(
-          tenantId: cleanTenant,
-          matricula: effectiveMatricula,
+          token: token,
+          tenantId: aluno.tenantId!,
+          matricula: aluno.matricula!,
           savedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
         ),
       );
-
-      state = state.copyWith(isLoading: false, aluno: resolvedAluno);
-      return true;
-    } on FirebaseException catch (e) {
-      final message = e.code == 'permission-denied'
-          ? 'Matrícula não cadastrada ou portal ainda não sincronizado pela academia.'
-          : 'Erro ao conectar: ${e.message ?? e.code}';
-      state = state.copyWith(isLoading: false, error: message);
-      return false;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Erro ao conectar: ${e.toString()}',
+      _expiry = Timer(remaining, logout);
+      state = PortalAuthState(
+        aluno: aluno,
+        pixCode: result['pixCode'] as String?,
       );
+      return true;
+    } catch (_) {
+      if (ref.mounted && attempt == _attempt) {
+        state = const PortalAuthState(
+          error: 'Não foi possível conectar ao portal. Tente novamente.',
+        );
+      }
       return false;
     }
   }
 
   void logout() {
+    _attempt++;
+    _expiry?.cancel();
+    final saved = loadPortalSession();
     clearPortalSession();
+    if (saved != null) {
+      ref
+          .read(portalApiProvider)
+          .request(_sessionRequest(saved, 'logout'))
+          .ignore();
+    }
     state = const PortalAuthState();
   }
 }
@@ -248,16 +181,7 @@ Future<String?> portalPixPayload(Ref ref) async {
       ? totalAberto
       : (isPago ? aluno.mensalidade : pagamento.valor);
 
-  final db = ref.watch(firestoreProvider);
-  final docRef = FirestoreRefs.tenantConfigDoc(
-    db,
-    aluno.tenantId!,
-    FirestoreConfigDocs.pix,
-  );
-  final doc = await docRef.get();
-  final data = doc.data();
-
-  final pixKey = data?['pixCode'] as String?;
+  final pixKey = authState.pixCode;
   if (pixKey == null || pixKey.trim().isEmpty) {
     throw StateError('Chave Pix da academia não cadastrada.');
   }
@@ -275,10 +199,7 @@ Future<String?> portalPixPayload(Ref ref) async {
 }
 
 String _buildPixTxid(String alunoId) {
-  final normalized = alunoId.toUpperCase().replaceAll(
-    RegExp(r'[^A-Z0-9]'),
-    '',
-  );
+  final normalized = alunoId.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
   if (normalized.isEmpty) return 'GYMPIX';
   final suffix = normalized.length <= 18
       ? normalized

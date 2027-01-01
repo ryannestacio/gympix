@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/domain/inadimplencia_config.dart';
 import '../../../../core/domain/inadimplencia_status.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -25,6 +26,9 @@ import 'aluno_cobrar_sheet.dart';
 import 'aluno_history_sheet.dart';
 import 'aluno_id_card_dialog.dart';
 import 'receipt_dialog.dart';
+import 'portal_activation_dialog.dart';
+import '../../../auth/models/auth_session.dart';
+import '../../../auth/providers/auth_providers.dart';
 
 class AlunoCard extends ConsumerStatefulWidget {
   const AlunoCard({
@@ -85,7 +89,6 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
       mensalidade: result.mensalidade,
       pago: result.pago,
       matricula: result.matricula,
-      senha: result.senha,
       mesesAtrasadosAnteriores: result.mesesAtrasadosAnteriores,
     );
   }
@@ -247,6 +250,9 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                           ),
                         ),
                         onSelected: (v) async {
+                          if (v == 'portal') {
+                            await issuePortalCode(context, ref, aluno);
+                          }
                           if (v == 'duplicar') await _onDuplicarCadastro();
                           if (v == 'copiar_cobranca') await _onCopiarCobranca();
                           if (v == 'inativar') await _onInativar();
@@ -256,6 +262,15 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                           if (v == 'carteirinha') _abrirCarteirinha();
                         },
                         itemBuilder: (context) => [
+                          if (!AppConstants.portalMaintenance &&
+                              aluno.ativo &&
+                              aluno.matricula?.isNotEmpty == true &&
+                              ref.read(authSessionProvider)?.role ==
+                                  TenantRole.owner)
+                            const PopupMenuItem(
+                              value: 'portal',
+                              child: Text('Ativar ou redefinir portal'),
+                            ),
                           const PopupMenuItem(
                             value: 'carteirinha',
                             child: Row(

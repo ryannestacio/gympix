@@ -13,6 +13,8 @@ import '../../configuracoes/providers/config_providers.dart';
 import '../../relatorios/ui/widgets/report_export_sheet.dart';
 
 import 'widgets/dashboard_stats.dart';
+import 'widgets/parcelas_sheet.dart';
+import '../../alunos/ui/widgets/alunos_sync.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -20,17 +22,8 @@ class HomePage extends ConsumerWidget {
   static final NumberFormat _currencyFormatter = NumberFormat.currency(
     locale: 'pt_BR',
     symbol: 'R\$',
-    decimalDigits: 0,
+    decimalDigits: 2,
   );
-
-  void _navigateToAlunosWithFilter(
-    BuildContext context,
-    WidgetRef ref,
-    AlunoFiltro filtro,
-  ) {
-    ref.read(alunosFiltroProvider.notifier).select(filtro);
-    context.go('/alunos');
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,12 +32,12 @@ class HomePage extends ConsumerWidget {
     ref.watch(matriculasBackfillRunnerProvider);
 
     final competenciaSelecionada = ref.watch(competenciaSelecionadaProvider);
+    final dados = ref.watch(alunosHistoricoStreamProvider);
+    if (semHistorico(dados)) return AlunosIndisponiveis(dados);
     final stats = ref.watch(dashboardStatsProvider);
-    final alunosAtivos =
-        ref.watch(alunosStreamProvider).value ?? const <Aluno>[];
-    final vencidos = _obterAlunosVencidos(alunosAtivos);
-    final proximos = _obterVencimentosProximos(alunosAtivos);
-
+    final hoje = ref.watch(statsHojeProvider);
+    final vencidos = hoje.devedores;
+    final proximos = proximosVencimentos(hoje, ref.watch(hojeProvider));
     final pixAsync = ref.watch(pixCodeStreamProvider);
     final mensalidadeAsync = ref.watch(defaultMensalidadeStreamProvider);
     final slugAsync = ref.watch(tenantSlugStreamProvider);
@@ -87,6 +80,7 @@ class HomePage extends ConsumerWidget {
                 ),
               ],
             ),
+            AlunosSync(dados),
             if (showOnboarding) ...[
               const SizedBox(height: 16),
               _OnboardingChecklistCard(
@@ -103,30 +97,37 @@ class HomePage extends ConsumerWidget {
                   label: 'Alunos ativos',
                   value: '${stats.totalAlunos}',
                   color: scheme.primary,
-                  onTap: () => _navigateToAlunosWithFilter(
+                  onTap: () => mostrarParcelas(
                     context,
-                    ref,
-                    AlunoFiltro.todos,
+                    'Alunos ativos',
+                    competenciaSelecionada,
+                    stats.mensais,
                   ),
                 ),
                 DashboardMetric(
-                  label: 'Pendentes',
+                  label: 'Pendentes no mês',
                   value: '${stats.pendentes}',
                   color: ext.warning,
-                  onTap: () => _navigateToAlunosWithFilter(
+                  onTap: () => mostrarParcelas(
                     context,
-                    ref,
-                    AlunoFiltro.pendentes,
+                    'Pendentes no mês',
+                    competenciaSelecionada,
+                    stats.mensais.where(
+                      (r) => r.pagamento.status == PagamentoStatus.pendente,
+                    ),
                   ),
                 ),
                 DashboardMetric(
-                  label: 'Atrasados',
+                  label: 'Atrasados no mês',
                   value: '${stats.atrasados}',
                   color: stats.atrasados == 0 ? scheme.onSurface : scheme.error,
-                  onTap: () => _navigateToAlunosWithFilter(
+                  onTap: () => mostrarParcelas(
                     context,
-                    ref,
-                    AlunoFiltro.atrasados,
+                    'Atrasados no mês',
+                    competenciaSelecionada,
+                    stats.mensais.where(
+                      (r) => r.pagamento.status == PagamentoStatus.atrasado,
+                    ),
                   ),
                 ),
               ],
@@ -137,6 +138,12 @@ class HomePage extends ConsumerWidget {
               children: [
                 DashboardMetric(
                   label: 'Previsto',
+                  onTap: () => mostrarParcelas(
+                    context,
+                    'Previsto',
+                    competenciaSelecionada,
+                    stats.mensais,
+                  ),
                   caption:
                       '${stats.inadimplenciaPercent.toStringAsFixed(0)}% de inadimplência',
                   value: _formatMoney(stats.previstoMes),
@@ -146,20 +153,22 @@ class HomePage extends ConsumerWidget {
                   label: 'Recebido no mês',
                   value: _formatMoney(stats.recebidoMes),
                   color: ext.success,
-                  onTap: () => _navigateToAlunosWithFilter(
+                  onTap: () => mostrarParcelas(
                     context,
-                    ref,
-                    AlunoFiltro.pagos,
+                    'Recebido no mês',
+                    competenciaSelecionada,
+                    stats.mensais.where((r) => r.pagamento.pago),
                   ),
                 ),
                 DashboardMetric(
-                  label: 'Em aberto total',
+                  label: 'Saldo em aberto até o mês',
                   value: _formatMoney(stats.emAbertoAcumulado),
                   color: scheme.onSurface,
-                  onTap: () => _navigateToAlunosWithFilter(
+                  onTap: () => mostrarParcelas(
                     context,
-                    ref,
-                    AlunoFiltro.atrasados,
+                    'Saldo em aberto até o mês',
+                    competenciaSelecionada,
+                    stats.abertas,
                   ),
                 ),
               ],
@@ -184,7 +193,7 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 10),
             const Divider(thickness: 1.5),
             _DashboardRow(
-              title: 'Mensalidades vencidas',
+              title: 'Alunos com dívida vencida hoje',
               subtitle: vencidos.isEmpty
                   ? 'Nenhum aluno em atraso'
                   : '${vencidos.length} aluno(s) com parcelas vencidas',
@@ -193,7 +202,7 @@ class HomePage extends ConsumerWidget {
               onTap: () {
                 AlunosListPopupSheet.show(
                   context,
-                  title: 'Alunos Vencidos',
+                  title: 'Alunos com dívida vencida hoje',
                   alunos: vencidos,
                 );
               },
@@ -402,13 +411,12 @@ class _CompetenciaSelector extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Mês anterior',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () =>
                 onChanged(DateTime(competencia.year, competencia.month - 1)),
             icon: const Icon(Icons.chevron_left_rounded),
           ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 96),
+          Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -418,8 +426,9 @@ class _CompetenciaSelector extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                GestureDetector(
-                  onTap: isMesAtual ? null : () => onChanged(mesAtual),
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
+                  onPressed: isMesAtual ? null : () => onChanged(mesAtual),
                   child: Text(
                     isMesAtual ? 'Mês atual' : 'Ir para hoje',
                     style: textTheme.labelSmall?.copyWith(
@@ -435,7 +444,7 @@ class _CompetenciaSelector extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Próximo mês',
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () =>
                 onChanged(DateTime(competencia.year, competencia.month + 1)),
             icon: const Icon(Icons.chevron_right_rounded),
@@ -444,45 +453,6 @@ class _CompetenciaSelector extends StatelessWidget {
       ),
     );
   }
-}
-
-List<Aluno> _obterAlunosVencidos(List<Aluno> alunos) {
-  final now = DateTime.now();
-  final list = <Aluno>[];
-  for (final aluno in alunos) {
-    final atrasados = aluno
-        .pagamentosAte(now, referenciaStatus: now)
-        .where((p) => p.status == PagamentoStatus.atrasado)
-        .toList();
-    if (atrasados.isNotEmpty) {
-      list.add(aluno);
-    }
-  }
-  list.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
-  return list;
-}
-
-List<Aluno> _obterVencimentosProximos(List<Aluno> alunos) {
-  final now = DateTime.now();
-  final hoje = DateTime(now.year, now.month, now.day);
-  final list = <Aluno>[];
-  for (final aluno in alunos) {
-    final atrasados = aluno
-        .pagamentosAte(now, referenciaStatus: now)
-        .where((p) => p.status == PagamentoStatus.atrasado)
-        .toList();
-    if (atrasados.isNotEmpty) continue;
-
-    if (aluno.pago) continue;
-    final dueDate = Aluno.dataVencimento(aluno.diaVencimento, now);
-    final normalizedDue = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    final daysUntil = normalizedDue.difference(hoje).inDays;
-    if (daysUntil >= 0 && daysUntil <= 7) {
-      list.add(aluno);
-    }
-  }
-  list.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
-  return list;
 }
 
 class _DashboardRow extends StatelessWidget {

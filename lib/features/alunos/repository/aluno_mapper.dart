@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/constants/firestore_fields.dart';
-import '../../../core/utils/password_hasher.dart';
 import '../models/aluno.dart';
 
 /// Converte [Aluno] e [PagamentoMensal] para/de documentos do Firestore.
@@ -41,16 +40,12 @@ class AlunoMapper {
       'diaVencimento': aluno.diaVencimento,
       'mensalidade': aluno.mensalidade,
       'matricula': aluno.matricula,
-      'senha': aluno.senha,
       FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
     };
-    if (aluno.senhaHash != null && aluno.senhaHash!.trim().isNotEmpty) {
-      map['senhaHash'] = aluno.senhaHash!.trim();
-    }
     return map;
   }
 
-  /// Projeção pública sanitizada para `tenants/{tenantId}/portal_alunos/{matricula}`.
+  /// Projeção privada sanitizada para `tenants/{tenantId}/portal_alunos/{matricula}`.
   /// Omite deliberadamente `telefone`, `observacao` e `senha` em texto puro.
   static Map<String, Object?>? toPortalFirestore(
     Aluno aluno, {
@@ -59,26 +54,12 @@ class AlunoMapper {
     final matricula = aluno.matricula?.trim() ?? '';
     if (matricula.isEmpty) return null;
 
-    final rawSenha = (aluno.senha ?? '').trim().isEmpty
-        ? matricula
-        : aluno.senha!.trim();
-    final senhaHash = (aluno.senhaHash ?? '').trim().isNotEmpty
-        ? aluno.senhaHash!.trim()
-        : (PasswordHasher.isHashed(rawSenha)
-              ? rawSenha
-              : PasswordHasher.hashPortalPassword(
-                  tenantId: tenantId,
-                  matricula: matricula,
-                  senha: rawSenha,
-                ));
-
     return {
       'alunoId': aluno.id,
       FirestoreFields.tenantId: tenantId,
       FirestoreFields.docType: FirestoreDocTypes.portalAluno,
       'nome': aluno.nome,
       'matricula': matricula,
-      'senhaHash': senhaHash,
       'diaVencimento': aluno.diaVencimento,
       'mensalidade': aluno.mensalidade,
       FirestoreFields.ativo: aluno.ativo,
@@ -99,6 +80,18 @@ class AlunoMapper {
 
   static Aluno fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? <String, dynamic>{};
+    return fromData(
+      data,
+      id: doc.id,
+      hasPendingWrites: doc.metadata.hasPendingWrites,
+    );
+  }
+
+  static Aluno fromData(
+    Map<String, dynamic> data, {
+    required String id,
+    bool hasPendingWrites = false,
+  }) {
     final createdAtRaw = data[FirestoreFields.createdAt];
     final criado = createdAtRaw ?? data['criadoEm'];
     final arquivado = data['arquivadoEm'];
@@ -107,16 +100,13 @@ class AlunoMapper {
     final status = data[FirestoreFields.status];
     final matriculaRaw = data['matricula'];
     final matricula = matriculaRaw is String ? matriculaRaw.trim() : null;
-    final senhaRaw = data['senha'];
-    final senha = senhaRaw is String ? senhaRaw : null;
-    final senhaHashRaw = data['senhaHash'];
-    final senhaHash = senhaHashRaw is String ? senhaHashRaw.trim() : null;
     final tenantIdRaw = data[FirestoreFields.tenantId];
     final tenantId = tenantIdRaw is String ? tenantIdRaw : null;
-    final resolvedId = (data['alunoId'] is String &&
+    final resolvedId =
+        (data['alunoId'] is String &&
             (data['alunoId'] as String).trim().isNotEmpty)
         ? (data['alunoId'] as String).trim()
-        : doc.id;
+        : id;
 
     final pagamentos = <String, PagamentoMensal>{};
     final rawPagamentos = data['pagamentos'];
@@ -151,16 +141,18 @@ class AlunoMapper {
       observacao: ((data['observacao'] ?? '') as String).trim(),
       diaVencimento: diaVencimento,
       mensalidade: mensalidade,
-      criadoEm: (criado is Timestamp) ? criado.toDate() : DateTime.now(),
+      criadoEm: (criado is Timestamp)
+          ? criado.toDate()
+          : criado is int
+          ? DateTime.fromMillisecondsSinceEpoch(criado)
+          : DateTime.now(),
       pagamentos: pagamentos,
       ativo: ativoFromFlag is bool ? ativoFromFlag : (ativoFromStatus ?? true),
       arquivadoEm: arquivado is Timestamp ? arquivado.toDate() : null,
       pagoLegado: data['pago'] as bool?,
       matricula: matricula,
-      senha: senha,
-      senhaHash: senhaHash,
       tenantId: tenantId,
-      hasPendingWrites: doc.metadata.hasPendingWrites,
+      hasPendingWrites: hasPendingWrites,
     );
   }
 
@@ -205,7 +197,11 @@ class AlunoMapper {
       valor: _parseDouble(map['valor'], fallbackValor),
       status: _parseStatus(map['status'], fallbackDiaVencimento),
       diaVencimento: _parseDia(map['diaVencimento'], fallbackDiaVencimento),
-      pagoEm: rawPagoEm is Timestamp ? rawPagoEm.toDate() : null,
+      pagoEm: rawPagoEm is Timestamp
+          ? rawPagoEm.toDate()
+          : rawPagoEm is int
+          ? DateTime.fromMillisecondsSinceEpoch(rawPagoEm)
+          : null,
       comprovanteUrl: (map['comprovanteUrl'] as String?)?.trim(),
       observacao: (map['observacao'] as String?)?.trim(),
     );

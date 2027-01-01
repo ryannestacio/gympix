@@ -73,7 +73,7 @@ final cobrancaReguaAutomationRunnerProvider = FutureProvider.autoDispose<int>((
 ) async {
   if (Firebase.apps.isEmpty) return 0;
   final alunos =
-      ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+      ref.watch(alunosHistoricoStreamProvider).asData?.value ?? const <Aluno>[];
   if (alunos.isEmpty) return 0;
   return ref
       .watch(cobrancaReguaAutomationServiceProvider)

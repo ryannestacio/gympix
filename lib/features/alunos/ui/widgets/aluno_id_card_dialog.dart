@@ -283,14 +283,10 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
         valFontSize: 24,
       );
 
-      // Senha
-      final senhaDisplay = aluno.senha?.trim().isNotEmpty == true
-          ? aluno.senha!
-          : (aluno.matricula ?? '');
       _paintInfoField(
         canvas: canvas,
-        label: 'SENHA DE ACESSO',
-        value: senhaDisplay,
+        label: 'PORTAL',
+        value: 'Solicite ativação',
         x: 520,
         y: 285,
         maxWidth: 240,
@@ -411,16 +407,12 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
 
     setState(() => _isSharing = true);
 
-    final senhaDisplay = aluno.senha?.trim().isNotEmpty == true
-        ? aluno.senha!
-        : (aluno.matricula ?? '');
-
     final text =
         '=== CARTEIRINHA DIGITAL ===\n'
         'Academia: $gymName\n'
         'Aluno: ${aluno.nome}\n'
         'Matrícula: ${aluno.matricula ?? "N/A"}\n'
-        'Senha: $senhaDisplay\n'
+        'Solicite a ativação à academia.\n'
         '---------------------------\n'
         'Acesse o Portal: $portalLink\n'
         '===========================';

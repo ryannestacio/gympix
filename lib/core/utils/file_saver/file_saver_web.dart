@@ -1,12 +1,17 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:web/web.dart' as web;
+
 Future<void> saveAndDownloadFile(Uint8List bytes, String fileName) async {
-  final blob = html.Blob([bytes]);
-  final url = html.Url.createObjectUrlFromBlob(blob);
-  html.AnchorElement(href: url)
-    ..setAttribute('download', fileName)
-    ..click();
-  html.Url.revokeObjectUrl(url);
+  final blob = web.Blob([bytes.toJS].toJS);
+  final url = web.URL.createObjectURL(blob);
+  try {
+    web.HTMLAnchorElement()
+      ..href = url
+      ..download = fileName
+      ..click();
+  } finally {
+    web.URL.revokeObjectURL(url);
+  }
 }

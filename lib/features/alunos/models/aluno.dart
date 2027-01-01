@@ -97,8 +97,6 @@ class Aluno {
     this.arquivadoEm,
     this.pagoLegado,
     this.matricula,
-    this.senha,
-    this.senhaHash,
     this.tenantId,
     this.hasPendingWrites = false,
   });
@@ -115,8 +113,6 @@ class Aluno {
   final DateTime? arquivadoEm;
   final bool? pagoLegado;
   final String? matricula;
-  final String? senha;
-  final String? senhaHash;
   final String? tenantId;
   final bool hasPendingWrites;
 
@@ -154,7 +150,8 @@ class Aluno {
   }
 
   static int diaVencimentoEfetivo(int diaVencimento, DateTime referenceDate) {
-    final ultimoDiaDoMes = DateTime(
+    if (diaVencimento >= 1 && diaVencimento <= 28) return diaVencimento;
+    final ultimoDiaDoMes = DateTime.utc(
       referenceDate.year,
       referenceDate.month + 1,
       0,
@@ -176,69 +173,40 @@ class Aluno {
     String competencia, {
     DateTime? referenciaStatus,
   }) {
-    final existente = pagamentos[competencia];
-    if (existente != null) {
-      if (existente.pago) return existente;
-      final referenciaCompetencia =
-          tryParseCompetencia(competencia) ?? DateTime.now();
-      final statusRef = referenciaStatus ?? DateTime.now();
-      final diaVencimentoComp = diaVencimentoEfetivo(
-        existente.diaVencimento,
-        referenciaCompetencia,
-      );
-      final hoje = DateTime(statusRef.year, statusRef.month, statusRef.day);
-      final vencimento = DateTime(
-        referenciaCompetencia.year,
-        referenciaCompetencia.month,
-        diaVencimentoComp,
-      );
-      final statusAtual = hoje.isAfter(vencimento)
-          ? PagamentoStatus.atrasado
-          : PagamentoStatus.pendente;
-      return existente.copyWith(
-        status: statusAtual,
-        diaVencimento: diaVencimentoComp,
-      );
-    }
-
-    final referenciaCompetencia =
-        tryParseCompetencia(competencia) ?? DateTime.now();
     final statusRef = referenciaStatus ?? DateTime.now();
-    final competenciaAtualRef = competenciaAtual(statusRef);
-    final diaVencimentoComp = diaVencimentoEfetivo(
-      diaVencimento,
-      referenciaCompetencia,
-    );
+    final mes = tryParseCompetencia(competencia) ?? statusRef;
+    return _pagamento(competencia, mes, statusRef);
+  }
 
-    // `pagoLegado` existe apenas para compatibilidade com dados antigos.
-    // Se ja houver historico mensal em `pagamentos`, nunca usamos esse fallback
-    // para evitar "vazamento" de status pago para competencias futuras.
-    if (pagoLegado == true &&
+  PagamentoMensal _pagamento(
+    String competencia,
+    DateTime mes,
+    DateTime statusRef,
+  ) {
+    final existente = pagamentos[competencia];
+    if (existente != null && existente.pago) return existente;
+    final dia = diaVencimentoEfetivo(
+      existente?.diaVencimento ?? diaVencimento,
+      mes,
+    );
+    final hoje = statusRef.year * 10000 + statusRef.month * 100 + statusRef.day;
+    final vencimento = mes.year * 10000 + mes.month * 100 + dia;
+    final legado =
+        pagoLegado == true &&
         pagamentos.isEmpty &&
-        competencia == competenciaAtualRef) {
-      return PagamentoMensal(
-        competencia: competencia,
-        valor: mensalidade,
-        status: PagamentoStatus.pago,
-        diaVencimento: diaVencimentoComp,
-      );
-    }
-
-    final hoje = DateTime(statusRef.year, statusRef.month, statusRef.day);
-    final vencimento = DateTime(
-      referenciaCompetencia.year,
-      referenciaCompetencia.month,
-      diaVencimentoComp,
-    );
-
-    return PagamentoMensal(
-      competencia: competencia,
-      valor: mensalidade,
-      status: hoje.isAfter(vencimento)
-          ? PagamentoStatus.atrasado
-          : PagamentoStatus.pendente,
-      diaVencimento: diaVencimentoComp,
-    );
+        competencia == competenciaAtual(statusRef);
+    final status = legado
+        ? PagamentoStatus.pago
+        : hoje > vencimento
+        ? PagamentoStatus.atrasado
+        : PagamentoStatus.pendente;
+    return existente?.copyWith(status: status, diaVencimento: dia) ??
+        PagamentoMensal(
+          competencia: competencia,
+          valor: mensalidade,
+          status: status,
+          diaVencimento: dia,
+        );
   }
 
   List<String> competenciasCobraveisAte(DateTime referencia) {
@@ -252,24 +220,28 @@ class Aluno {
 
     if (fim.isBefore(inicio)) return const <String>[];
 
-    final competencias = <String>[];
-    var cursor = DateTime(inicio.year, inicio.month);
-    while (!cursor.isAfter(fim)) {
-      competencias.add(competenciaAtual(cursor));
-      cursor = DateTime(cursor.year, cursor.month + 1);
-    }
-    return competencias;
+    return [
+      for (
+        var i = inicio.year * 12 + inicio.month - 1;
+        i <= fim.year * 12 + fim.month - 1;
+        i++
+      )
+        '${i ~/ 12}-${(i % 12 + 1).toString().padLeft(2, '0')}',
+    ];
   }
 
   List<PagamentoMensal> pagamentosAte(
     DateTime referencia, {
     DateTime? referenciaStatus,
+    Map<String, DateTime>? calendario,
   }) {
     final statusRef =
         referenciaStatus ?? referenciaStatusDaCompetencia(referencia);
     return competenciasCobraveisAte(referencia).map((competencia) {
-      return pagamentoDaCompetencia(competencia, referenciaStatus: statusRef);
-    }).toList()..sort((a, b) => a.competencia.compareTo(b.competencia));
+      DateTime parse() => tryParseCompetencia(competencia)!;
+      final mes = calendario?.putIfAbsent(competencia, parse) ?? parse();
+      return _pagamento(competencia, mes, statusRef);
+    }).toList();
   }
 
   double valorEmAbertoAte(DateTime referencia, {DateTime? referenciaStatus}) {
@@ -329,8 +301,6 @@ class Aluno {
     DateTime? arquivadoEm,
     bool? pagoLegado,
     String? matricula,
-    String? senha,
-    String? senhaHash,
     String? tenantId,
     bool? hasPendingWrites,
   }) {
@@ -347,8 +317,6 @@ class Aluno {
       arquivadoEm: arquivadoEm ?? this.arquivadoEm,
       pagoLegado: pagoLegado ?? this.pagoLegado,
       matricula: matricula ?? this.matricula,
-      senha: senha ?? this.senha,
-      senhaHash: senhaHash ?? this.senhaHash,
       tenantId: tenantId ?? this.tenantId,
       hasPendingWrites: hasPendingWrites ?? this.hasPendingWrites,
     );
@@ -358,7 +326,7 @@ class Aluno {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! Aluno) return false;
-    
+
     if (other.id != id ||
         other.nome != nome ||
         other.telefone != telefone ||
@@ -370,8 +338,6 @@ class Aluno {
         other.arquivadoEm != arquivadoEm ||
         other.pagoLegado != pagoLegado ||
         other.matricula != matricula ||
-        other.senha != senha ||
-        other.senhaHash != senhaHash ||
         other.tenantId != tenantId ||
         other.hasPendingWrites != hasPendingWrites) {
       return false;
@@ -399,8 +365,6 @@ class Aluno {
       arquivadoEm.hashCode ^
       pagoLegado.hashCode ^
       matricula.hashCode ^
-      senha.hashCode ^
-      senhaHash.hashCode ^
       tenantId.hashCode ^
       hasPendingWrites.hashCode;
 

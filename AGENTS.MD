@@ -18,7 +18,7 @@ Atue como um engenheiro **Flutter & Firebase Sênior**. O GymPix é um SaaS mult
 - **Firestore & Segurança**:
   - Use `WriteBatch` para atualizações ou backfills de múltiplos documentos.
   - Mantenha dados sensíveis (PII como `telefone`, `observacao` e senhas em texto puro) restritos a membros autenticados do tenant (`hasTenantAccess(tenantId)`).
-  - Para o **Portal do Aluno**, utilize apenas a projeção sanitizada `tenants/{tenantId}/portal_alunos/{matriculaKey}` com validação por hash (`PasswordHasher`, SHA-256 + salt).
+  - Para o **Portal do Aluno**, entregue apenas a projeção sanitizada `tenants/{tenantId}/portal_alunos/{matriculaKey}` após validação da sessão no servidor. Mantenha as credenciais em coleção privada, com scrypt e salt por senha.
 - **APIs Modernas Flutter**:
   - Use `.withValues(alpha: ...)` em vez de `.withOpacity(...)`.
   - Prefira tokens semânticos de `Theme.of(context).colorScheme` e `AppThemeExtensions.of(context)` em vez de cores hardcoded.
@@ -38,3 +38,7 @@ Sempre valide alterações relevantes executando:
 2. `flutter test`
 3. `flutter build web --release` (quando alterar rotas, código Web ou assets)
 4. `npm run emulator:test:firestore` (quando alterar `firestore.rules`)
+
+## Publicação
+
+O responsável autorizou commit, push e deploy do GymPix após validar as alterações solicitadas, sem nova confirmação a cada entrega. Publique somente as alterações da tarefa. Respeite instruções posteriores e preserve alterações locais alheias. A autorização não abrange contratação de serviços pagos nem migração de dados reais.

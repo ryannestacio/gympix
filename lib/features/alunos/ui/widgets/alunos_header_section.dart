@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../providers/alunos_providers.dart';
@@ -23,9 +22,6 @@ class AlunosHeaderSection extends StatelessWidget {
     required this.filtro,
     required this.onFiltroChanged,
     required this.filtroCounts,
-    required this.stats,
-    required this.isSyncing,
-    required this.lastSyncAt,
   });
 
   final bool openingForm;
@@ -42,9 +38,6 @@ class AlunosHeaderSection extends StatelessWidget {
   final AlunoFiltro filtro;
   final ValueChanged<AlunoFiltro> onFiltroChanged;
   final Map<AlunoFiltro, int> filtroCounts;
-  final DashboardStats stats;
-  final bool isSyncing;
-  final DateTime? lastSyncAt;
 
   @override
   Widget build(BuildContext context) {
@@ -61,13 +54,7 @@ class AlunosHeaderSection extends StatelessWidget {
             spacing: 16,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Alunos', style: theme.textTheme.headlineMedium),
-                  SyncStatusChip(isSyncing: isSyncing, lastSyncAt: lastSyncAt),
-                ],
-              ),
+              Text('Alunos', style: theme.textTheme.headlineMedium),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -301,55 +288,6 @@ class _Chip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class SyncStatusChip extends StatelessWidget {
-  const SyncStatusChip({
-    super.key,
-    required this.isSyncing,
-    required this.lastSyncAt,
-  });
-
-  final bool isSyncing;
-  final DateTime? lastSyncAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final label = isSyncing
-        ? 'Sincronizando...'
-        : lastSyncAt == null
-        ? 'Sincronizado em tempo real'
-        : 'Atualizado às ${DateFormat('HH:mm').format(lastSyncAt!)}';
-    final color = isSyncing ? scheme.primary : scheme.onSurfaceVariant;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 12,
-            height: 12,
-            child: isSyncing
-                ? CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: scheme.primary,
-                  )
-                : Icon(Icons.cloud_done_rounded, size: 14, color: color),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

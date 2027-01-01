@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/constants/firestore_fields.dart';
@@ -8,6 +9,17 @@ import '../models/aluno.dart';
 import 'aluno_mapper.dart';
 
 /// Resultado de uma consulta paginada.
+class AlunosSnapshot extends UnmodifiableListView<Aluno> {
+  AlunosSnapshot(
+    super.source, {
+    required this.cache,
+    required this.pendente,
+    required this.confirmadoEm,
+  });
+  final bool cache, pendente;
+  final DateTime? confirmadoEm;
+}
+
 class AlunoPageResult {
   const AlunoPageResult({
     required this.alunos,
@@ -28,7 +40,6 @@ class AlunosRepository {
   final String _tenantId;
   final RetryPolicy _retryPolicy;
   Future<int>? _backfillInFlight;
-  Future<int>? _portalBackfillInFlight;
 
   static const int defaultPageSize = 20;
   static const int _maxBatchOperations = 400;
@@ -108,14 +119,23 @@ class AlunosRepository {
   }
 
   Stream<List<Aluno>> _watchAlunos({bool onlyActive = false}) {
+    DateTime? confirmadoEm;
     return _alunosCol
         .orderBy('diaVencimento')
         .orderBy(FieldPath.documentId)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .map((snap) {
           final alunos = snap.docs.map(AlunoMapper.fromDoc).toList();
-          if (!onlyActive) return alunos;
-          return alunos.where((aluno) => aluno.ativo).toList();
+          final meta = snap.metadata;
+          if (!meta.isFromCache && !meta.hasPendingWrites) {
+            confirmadoEm = DateTime.now();
+          }
+          return AlunosSnapshot(
+            onlyActive ? alunos.where((a) => a.ativo) : alunos,
+            cache: meta.isFromCache,
+            pendente: meta.hasPendingWrites,
+            confirmadoEm: confirmadoEm,
+          );
         });
   }
 
@@ -212,7 +232,7 @@ class AlunosRepository {
       tenantId: _tenantId,
     );
     if (newKey != null && projection != null) {
-      batch.set(_portalCol.doc(newKey), projection, SetOptions(merge: true));
+      batch.set(_portalCol.doc(newKey), projection);
     }
   }
 
@@ -224,7 +244,6 @@ class AlunosRepository {
     required double mensalidade,
     required bool pago,
     String? matricula,
-    String? senha,
     int mesesAtrasadosAnteriores = 0,
   }) {
     final mapPagamentos = <String, PagamentoMensal>{};
@@ -271,20 +290,6 @@ class AlunosRepository {
     final cleanMatricula = matricula?.trim().isEmpty == true
         ? null
         : matricula?.trim();
-    final effectiveRawSenha = (senha ?? '').trim().isEmpty
-        ? cleanMatricula
-        : senha!.trim();
-    final computedHash =
-        (cleanMatricula != null &&
-            effectiveRawSenha != null &&
-            effectiveRawSenha.isNotEmpty)
-        ? PasswordHasher.hashPortalPassword(
-            tenantId: _tenantId,
-            matricula: cleanMatricula,
-            senha: effectiveRawSenha,
-          )
-        : null;
-
     final docRef = _alunosCol.doc();
     final novo = Aluno(
       id: docRef.id,
@@ -297,8 +302,6 @@ class AlunosRepository {
       pagamentos: mapPagamentos,
       pagoLegado: null,
       matricula: cleanMatricula,
-      senha: senha,
-      senhaHash: computedHash,
       tenantId: _tenantId,
     );
 
@@ -317,29 +320,9 @@ class AlunosRepository {
   }
 
   Future<void> updateAluno(Aluno aluno, {String? previousMatricula}) {
-    final cleanMatricula = aluno.matricula?.trim();
-    final effectiveRawSenha = (aluno.senha ?? '').trim().isEmpty
-        ? cleanMatricula
-        : aluno.senha!.trim();
-    final computedHash =
-        (cleanMatricula != null &&
-            cleanMatricula.isNotEmpty &&
-            effectiveRawSenha != null &&
-            effectiveRawSenha.isNotEmpty)
-        ? (PasswordHasher.isHashed(effectiveRawSenha)
-              ? effectiveRawSenha
-              : PasswordHasher.hashPortalPassword(
-                  tenantId: _tenantId,
-                  matricula: cleanMatricula,
-                  senha: effectiveRawSenha,
-                ))
-        : aluno.senhaHash;
-
-    final alunoWithHash = aluno.copyWith(senhaHash: computedHash);
-
     final data = {
-      ...AlunoMapper.toFirestoreUpdate(alunoWithHash),
-      FirestoreFields.status: alunoWithHash.ativo
+      ...AlunoMapper.toFirestoreUpdate(aluno),
+      FirestoreFields.status: aluno.ativo
           ? FirestoreStatus.ativo
           : FirestoreStatus.arquivado,
       FirestoreFields.tenantId: _tenantId,
@@ -347,10 +330,10 @@ class AlunosRepository {
 
     return _retryPolicy.execute(() async {
       final batch = _db.batch();
-      batch.update(_alunosCol.doc(alunoWithHash.id), data);
+      batch.update(_alunosCol.doc(aluno.id), data);
       _stagePortalProjection(
         batch,
-        alunoWithHash,
+        aluno,
         previousMatricula: previousMatricula,
       );
       await batch.commit();
@@ -400,6 +383,7 @@ class AlunosRepository {
       if (resolvedMatricula != null && resolvedMatricula.isNotEmpty) {
         final key = PasswordHasher.normalizeMatriculaKey(resolvedMatricula);
         batch.set(_portalCol.doc(key), {
+          FirestoreFields.tenantId: _tenantId,
           FirestoreFields.ativo: false,
           FirestoreFields.status: FirestoreStatus.arquivado,
           FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
@@ -427,6 +411,7 @@ class AlunosRepository {
       if (resolvedMatricula != null && resolvedMatricula.isNotEmpty) {
         final key = PasswordHasher.normalizeMatriculaKey(resolvedMatricula);
         batch.set(_portalCol.doc(key), {
+          FirestoreFields.tenantId: _tenantId,
           FirestoreFields.ativo: true,
           FirestoreFields.status: FirestoreStatus.ativo,
           FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
@@ -754,28 +739,15 @@ class AlunosRepository {
     for (final aluno in semMatricula) {
       maxMatriculaInt++;
       final novaMatricula = maxMatriculaInt.toString().padLeft(4, '0');
-      final rawSenha = (aluno.senha ?? '').trim().isEmpty
-          ? novaMatricula
-          : aluno.senha!.trim();
-      final senhaHash = PasswordHasher.hashPortalPassword(
-        tenantId: _tenantId,
-        matricula: novaMatricula,
-        senha: rawSenha,
-      );
-
       final data = {
         'matricula': novaMatricula,
-        'senhaHash': senhaHash,
         FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
       };
 
       batch.update(_alunosCol.doc(aluno.id), data);
       opsInBatch++;
 
-      final updatedAluno = aluno.copyWith(
-        matricula: novaMatricula,
-        senhaHash: senhaHash,
-      );
+      final updatedAluno = aluno.copyWith(matricula: novaMatricula);
       _stagePortalProjection(batch, updatedAluno);
       opsInBatch++;
 
@@ -788,77 +760,5 @@ class AlunosRepository {
 
     await flushBatch();
     return matriculasAtribuidas;
-  }
-
-  /// Sincroniza em lote a projeção `portal_alunos` e `senhaHash` para alunos existentes.
-  Future<int> backfillPortalProjections({required Iterable<Aluno> alunos}) {
-    final running = _portalBackfillInFlight;
-    if (running != null) return running;
-
-    late final Future<int> future;
-    future = _executarBackfillPortalProjections(alunos: alunos).whenComplete(
-      () {
-        if (identical(_portalBackfillInFlight, future)) {
-          _portalBackfillInFlight = null;
-        }
-      },
-    );
-    _portalBackfillInFlight = future;
-    return future;
-  }
-
-  Future<int> _executarBackfillPortalProjections({
-    required Iterable<Aluno> alunos,
-  }) async {
-    var synced = 0;
-    var batch = _db.batch();
-    var opsInBatch = 0;
-
-    Future<void> flushBatch() async {
-      if (opsInBatch == 0) return;
-      final currentBatch = batch;
-      await _retryPolicy.execute(currentBatch.commit);
-      batch = _db.batch();
-      opsInBatch = 0;
-    }
-
-    for (final aluno in alunos) {
-      final matricula = aluno.matricula?.trim() ?? '';
-      if (matricula.isEmpty) continue;
-
-      final rawSenha = (aluno.senha ?? '').trim().isEmpty
-          ? matricula
-          : aluno.senha!.trim();
-      final expectedHash = PasswordHasher.isHashed(rawSenha)
-          ? rawSenha
-          : PasswordHasher.hashPortalPassword(
-              tenantId: _tenantId,
-              matricula: matricula,
-              senha: rawSenha,
-            );
-
-      final updatedAluno = (aluno.senhaHash ?? '').trim() == expectedHash
-          ? aluno
-          : aluno.copyWith(senhaHash: expectedHash);
-
-      if ((aluno.senhaHash ?? '').trim() != expectedHash) {
-        batch.update(_alunosCol.doc(aluno.id), {
-          'senhaHash': expectedHash,
-          FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
-        });
-        opsInBatch++;
-      }
-
-      _stagePortalProjection(batch, updatedAluno);
-      opsInBatch++;
-      synced++;
-
-      if (opsInBatch >= _maxBatchOperations) {
-        await flushBatch();
-      }
-    }
-
-    await flushBatch();
-    return synced;
   }
 }

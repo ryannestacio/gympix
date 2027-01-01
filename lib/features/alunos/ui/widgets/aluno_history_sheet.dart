@@ -452,6 +452,7 @@ class RegistroPagamentoSheet extends StatefulWidget {
 }
 
 class _RegistroPagamentoSheetState extends State<RegistroPagamentoSheet> {
+  final _competencia = Aluno.competenciaAtual();
   final _formKey = GlobalKey<FormState>();
   late final _valorController = TextEditingController(
     text: formatBrl(widget.aluno.pagamentoDoMes().valor),
@@ -479,7 +480,7 @@ class _RegistroPagamentoSheetState extends State<RegistroPagamentoSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Registrar pagamento',
+              'Registrar pagamento • $_competencia',
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -553,6 +554,17 @@ class _RegistroPagamentoSheetState extends State<RegistroPagamentoSheet> {
                 if (!_formKey.currentState!.validate()) return;
                 final valor = parseBrlCurrency(_valorController.text.trim());
                 if (valor == null || valor <= 0) return;
+                if (_competencia != Aluno.competenciaAtual()) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'A competência mudou. Abra novamente o pagamento.',
+                      ),
+                    ),
+                  );
+                  Navigator.of(context).pop();
+                  return;
+                }
                 Navigator.of(context).pop(
                   RegistroPagamentoResult(
                     pagoEm: _pagoEm,
@@ -666,7 +678,8 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                 Expanded(
                   flex: 2,
                   child: DropdownButtonFormField<int>(
-                    value: _mes,
+                    isExpanded: true,
+                    initialValue: _mes,
                     decoration: const InputDecoration(labelText: 'Mês'),
                     items: List.generate(12, (index) {
                       return DropdownMenuItem<int>(
@@ -682,7 +695,8 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<int>(
-                    value: _ano,
+                    isExpanded: true,
+                    initialValue: _ano,
                     decoration: const InputDecoration(labelText: 'Ano'),
                     items: anosDisponiveis.map((ano) {
                       return DropdownMenuItem<int>(
@@ -703,7 +717,8 @@ class _AdicionarCompetenciaSheetState extends State<AdicionarCompetenciaSheet> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<PagamentoStatus>(
-                    value: _status,
+                    isExpanded: true,
+                    initialValue: _status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: const [
                       DropdownMenuItem(

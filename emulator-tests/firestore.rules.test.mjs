@@ -17,6 +17,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-gympix';
@@ -80,7 +81,7 @@ beforeEach(async () => {
 });
 
 describe('Firestore security rules (multi-tenant)', () => {
-  test('deny reads for unauthenticated users on protected collections and allow exact get on portal_alunos', async () => {
+  test('deny reads for unauthenticated users on protected collections and deny exact get on portal_alunos', async () => {
     await seedTenantMembership({ uid: 'tenant_admin' });
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const adminDb = context.firestore();
@@ -106,7 +107,7 @@ describe('Firestore security rules (multi-tenant)', () => {
     await assertFails(
       getDocs(query(collection(db, 'tenants', 'tenant_admin', 'alunos'), limit(1))),
     );
-    await assertSucceeds(
+    await assertFails(
       getDoc(doc(db, 'tenants', 'tenant_admin', 'portal_alunos', '0001')),
     );
     await assertFails(
@@ -302,7 +303,32 @@ describe('Firestore security rules (multi-tenant)', () => {
     await assertFails(getDoc(doc(aliceDb, 'user_tenants', 'bob')));
   });
 
-  test('allow member to update tenant and config even when membership/tenant is inactive', async () => {
+  for (const role of ['owner','admin','staff']) {
+    test('Pix permissions for ' + role, async () => {
+      const uid = 'member_' + role;
+      await seedTenantMembership({uid,role,tenantId:'gym'});
+      const db=authedDb(uid);
+      const pix=doc(db,'tenants/gym/config/pix');
+      const check=role==='owner'?assertSucceeds:assertFails;
+      await check(setDoc(pix,{tenantId:'gym',pixCode:'demo'}));
+      await testEnv.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'tenants/gym/config/pix'),{tenantId:'gym'}));
+      await check(updateDoc(pix,{pixCode:'new'}));
+      await assertSucceeds(getDoc(pix));
+      await assertFails(updateDoc(pix,{unexpected:1}));
+      await assertSucceeds(updateDoc(doc(db,'tenants/gym'),{nextMatriculaCounter:42}));
+      await assertFails(updateDoc(doc(db,'tenants/gym'),{nextMatriculaCounter:41}));
+      await assertFails(updateDoc(doc(db,'tenants/gym'),{ativo:false}));
+      await assertFails(setDoc(doc(db,'tenants/gym/alunos/a'),{senha:'forbidden'}));
+      await assertFails(getDoc(doc(db,'tenants/gym/portal_credentials/a')));
+      await assertFails(getDoc(doc(db,'tenants/another/portal_alunos/001')));
+    });
+  }
+  test('inactive owner cannot change Pix',async()=>{
+    await seedTenantMembership({uid:'old',memberAtivo:false});
+    await assertFails(setDoc(doc(authedDb('old'),'tenants/old/config/pix'),{pixCode:'new'}));
+  });
+
+  test('deny member to update tenant and config even when membership/tenant is inactive', async () => {
     const uid = 'member_inactive';
     const tenantId = 'tenant_inactive';
     await seedTenantMembership({
@@ -316,7 +342,7 @@ describe('Firestore security rules (multi-tenant)', () => {
     });
     const db = authedDb(uid);
 
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(db, 'tenants', tenantId), {
         nome: 'Nome Atualizado',
       }),
@@ -330,7 +356,7 @@ describe('Firestore security rules (multi-tenant)', () => {
       });
     });
 
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(db, 'tenants', tenantId, 'config', 'app'), {
         tema: 'light',
       }),
@@ -340,4 +366,46 @@ describe('Firestore security rules (multi-tenant)', () => {
 
 test('sanity: environment initialized', () => {
   assert.ok(testEnv);
+});
+
+test('atomic bootstrap and private Pix', async () => {
+  const db = authedDb('first');
+  const batch = writeBatch(db);
+  const base = {tenantId:'first', ativo:true};
+  batch.set(doc(db,'user_tenants/first'), {...base, role:'owner'});
+  batch.set(doc(db,'tenants/first'), base);
+  batch.set(doc(db,'tenants/first/config/pix'), {...base,pixCode:''});
+  batch.set(doc(db,'tenants/first/config/app'), base);
+  await assertSucceeds(batch.commit());
+  await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(),'tenants/first/config/pix')));
+  await assertFails(updateDoc(doc(authedDb('other'),'tenants/first/config/pix'),{pixCode:'x'}));
+});
+
+test('Pix requires active academy even for its active owner', async () => {
+  await seedTenantMembership({uid:'boss',tenantAtivo:false});
+  const db=authedDb('boss');
+  await assertFails(setDoc(doc(db,'tenants/boss/config/pix'),{pixCode:'test'}));
+  await assertFails(updateDoc(doc(db,'tenants/boss'),{ativo:true}));
+  await seedTenantMembership({uid:'boss',tenantStatus:'inativo'});
+  await assertFails(setDoc(doc(db,'tenants/boss/config/pix'),{pixCode:'test'}));
+});
+
+test('atomic student creation and private projections preserve the other enrollment', async () => {
+  await seedTenantMembership({uid:'team',role:'staff',tenantId:'gym'});
+  const db=authedDb('team');
+  const create = key => {
+    const batch=writeBatch(db);
+    const data={tenantId:'gym',alunoId:key,matricula:key,ativo:true};
+    batch.set(doc(db,'tenants/gym/alunos/'+key),{...data,telefone:'private'});
+    batch.set(doc(db,'tenants/gym/portal_alunos/'+key),data);
+    return batch.commit();
+  };
+  await assertSucceeds(create('01'));
+  const first=doc(db,'tenants/gym/portal_alunos/01');
+  const original=(await getDoc(first)).data();
+  await assertSucceeds(create('02'));
+  assert.deepEqual((await getDoc(first)).data(),original);
+  await assertFails(updateDoc(first,{senhaHash:'legacy'}));
+  await assertFails(updateDoc(first,{telefone:'private'}));
+  await assertFails(setDoc(doc(db,'tenants/gym/portal_credentials/01'),{key:'01'}));
 });

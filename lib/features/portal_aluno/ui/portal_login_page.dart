@@ -29,6 +29,8 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
   late final _tenantController = TextEditingController(
     text: widget.tenantId ?? '',
   );
+  final _code = TextEditingController();
+  bool _ativar = false;
   bool _senhaVisivel = false;
   String? _gymName;
   String? _resolvedTenantId;
@@ -45,6 +47,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
   @override
   void dispose() {
     _matriculaController.dispose();
+    _code.dispose();
     _senhaController.dispose();
     _tenantController.dispose();
     super.dispose();
@@ -135,9 +138,10 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
       return;
     }
 
+    if (!mounted) return;
     final ok = await ref
         .read(portalAuthProvider.notifier)
-        .login(matricula, senha, tenantId);
+        .login(matricula, senha, tenantId, code: _ativar ? _code.text : null);
     if (!mounted) return;
 
     if (ok) {
@@ -296,7 +300,36 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Campo Senha
+                    TextButton(
+                      onPressed: state.isLoading
+                          ? null
+                          : () => setState(() {
+                              _ativar = !_ativar;
+                              _senhaController.clear();
+                              _code.clear();
+                            }),
+                      child: Text(
+                        _ativar
+                            ? 'Já tenho senha'
+                            : 'Ativar ou redefinir senha',
+                      ),
+                    ),
+                    if (_ativar) ...[
+                      TextFormField(
+                        controller: _code,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Código de ativação',
+                          helperText:
+                              'Solicite à academia. Válido por 15 minutos.',
+                          helperMaxLines: 3,
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Informe o código'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     TextFormField(
                       controller: _senhaController,
                       obscureText: !_senhaVisivel,
@@ -304,7 +337,7 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: 'Senha',
+                        labelText: _ativar ? 'Nova senha' : 'Senha',
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -320,6 +353,15 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
                           return 'Informe sua senha';
+                        }
+                        if (_ativar &&
+                            (v.trim().length < 10 ||
+                                v.trim().length > 128 ||
+                                v.trim().toUpperCase() ==
+                                    _matriculaController.text
+                                        .trim()
+                                        .toUpperCase())) {
+                          return 'Use 10 a 128 caracteres e evite a matrícula.';
                         }
                         return null;
                       },
@@ -349,7 +391,11 @@ class _PortalLoginPageState extends ConsumerState<PortalLoginPage> {
                             )
                           : const Icon(Icons.login_rounded),
                       label: Text(
-                        state.isLoading ? 'Autenticando...' : 'Acessar Painel',
+                        state.isLoading
+                            ? 'Autenticando...'
+                            : _ativar
+                            ? 'Ativar e entrar'
+                            : 'Acessar Painel',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 16,

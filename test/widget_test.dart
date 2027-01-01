@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:gympix/core/constants/app_constants.dart';
+import 'package:gympix/core/router/app_router.dart';
+import 'package:flutter/material.dart' show TextField;
 import 'package:gympix/features/alunos/models/aluno.dart';
 import 'package:gympix/features/alunos/providers/alunos_providers.dart';
 import 'package:gympix/features/auth/models/auth_access_state.dart';
@@ -49,7 +51,9 @@ void main() {
             (ref) => Stream.value(const AuthAccessState.authorized(session)),
           ),
           authSessionProvider.overrideWithValue(session),
-          alunosStreamProvider.overrideWith((ref) => Stream.value(<Aluno>[])),
+          historicoPorSessaoProvider.overrideWith(
+            (ref, _) => Stream.value(<Aluno>[]),
+          ),
           competenciaReportProvider.overrideWith((ref) => report),
         ],
         child: const GymPixApp(),
@@ -85,6 +89,18 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpAndSettle();
     expect(logo(AppConstants.logoDark), findsOneWidget);
-    expect(find.text('Mensalidades vencidas'), findsOneWidget);
+    expect(find.text('Alunos com dívida vencida hoje'), findsOneWidget);
+    if (AppConstants.portalMaintenance) {
+      final router = ProviderScope.containerOf(
+        tester.element(find.text('Alunos com dívida vencida hoje')),
+        listen: false,
+      ).read(appRouterProvider);
+      for (final path in ['/portal?tenant=demo', '/portal/painel']) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(find.text('Portal em manutenção'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+      }
+    }
   });
 }

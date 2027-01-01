@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../alunos/models/aluno.dart';
 import '../../../alunos/providers/alunos_providers.dart';
 import '../../providers/competencia_report_providers.dart';
 import '../../services/report_export_service.dart';
@@ -22,9 +21,7 @@ class ReportExportSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       builder: (context) => const ReportExportSheet(),
     );
   }
@@ -62,8 +59,7 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
   Future<void> _exportCadastroGeral(WidgetRef ref) async {
     setState(() => _exporting = true);
     try {
-      final alunos =
-          ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+      final alunos = ref.read(alunosHistoricoStreamProvider).requireValue;
       if (alunos.isEmpty) {
         throw 'Nenhum aluno encontrado para exportar cadastro.';
       }
@@ -94,8 +90,7 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
 
     setState(() => _exporting = true);
     try {
-      final alunos =
-          ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+      final alunos = ref.read(alunosHistoricoStreamProvider).requireValue;
       if (alunos.isEmpty) {
         throw 'Nenhum aluno encontrado para exportar relatório.';
       }

@@ -6,11 +6,12 @@
     "node": ">=18"
   },
   "scripts": {
-    "test:firestore-rules": "node --test emulator-tests/firestore.rules.test.mjs",
+    "test:firestore-rules": "node --test emulator-tests/firestore.rules.test.mjs && node --test functions/portal.test.js",
     "emulator:test:firestore": "firebase emulators:exec --only firestore --project demo-gympix \"npm run test:firestore-rules\"",
     "emulator:start:firestore": "firebase emulators:start --only firestore --project demo-gympix",
     "deploy:firestore:validate": "powershell -ExecutionPolicy Bypass -File scripts/firestore_deploy_controlled.ps1 -SkipDeploy",
-    "deploy:firestore": "powershell -ExecutionPolicy Bypass -File scripts/firestore_deploy_controlled.ps1"
+    "deploy:firestore": "powershell -ExecutionPolicy Bypass -File scripts/firestore_deploy_controlled.ps1",
+    "emulator:test:portal": "firebase emulators:exec --only auth,firestore,functions --project demo-gympix \"node --test functions/integration.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

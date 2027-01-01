@@ -94,20 +94,29 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
   }
 
   Future<ui.Image> _loadLogo() async {
-    final data = await rootBundle.load('assets/images/logo-gympix-colorida.png');
+    final data = await rootBundle.load(
+      'assets/images/logo-gympix-colorida.png',
+    );
     final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
     final frame = await codec.getNextFrame();
     return frame.image;
   }
 
-  String _gerarCodigoControle(String alunoId, String competencia, DateTime? pagoEm) {
-    final input = '$alunoId-$competencia-${pagoEm?.millisecondsSinceEpoch ?? 0}';
+  String _gerarCodigoControle(
+    String alunoId,
+    String competencia,
+    DateTime? pagoEm,
+  ) {
+    final input =
+        '$alunoId-$competencia-${pagoEm?.millisecondsSinceEpoch ?? 0}';
     var hash = 0;
     for (var i = 0; i < input.length; i++) {
       hash = input.codeUnitAt(i) + ((hash << 5) - hash);
     }
     final rawHex = hash.abs().toRadixString(16).padLeft(8, '0').toUpperCase();
-    final timeHex = (pagoEm?.millisecondsSinceEpoch ?? 0).toRadixString(16).toUpperCase();
+    final timeHex = (pagoEm?.millisecondsSinceEpoch ?? 0)
+        .toRadixString(16)
+        .toUpperCase();
     final combined = '$rawHex$timeHex'.padRight(12, '0');
     return combined.substring(combined.length - 12);
   }
@@ -139,7 +148,11 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
     return '${meses[mes]} de $ano';
   }
 
-  Future<void> _generateImage(String gymName, Aluno aluno, PagamentoMensal pagamento) async {
+  Future<void> _generateImage(
+    String gymName,
+    Aluno aluno,
+    PagamentoMensal pagamento,
+  ) async {
     if (!mounted) return;
     setState(() {
       _isLoading = true;
@@ -222,7 +235,12 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
       gymPainter.paint(canvas, const Offset(48, 74));
 
       // Logo GymPix no cabeçalho
-      final srcRect = Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble());
+      final srcRect = Rect.fromLTWH(
+        0,
+        0,
+        logo.width.toDouble(),
+        logo.height.toDouble(),
+      );
       final logoWidth = (logo.width * 36) / logo.height;
       final destRect = Rect.fromLTWH(600 - 48 - logoWidth, 48, logoWidth, 36);
       canvas.drawImageRect(logo, srcRect, destRect, Paint());
@@ -231,7 +249,11 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
       final dividerPaint = Paint()
         ..color = const Color(0xFFE2E8F0)
         ..strokeWidth = 1.0;
-      canvas.drawLine(const Offset(48, 110), const Offset(600 - 48, 110), dividerPaint);
+      canvas.drawLine(
+        const Offset(48, 110),
+        const Offset(600 - 48, 110),
+        dividerPaint,
+      );
 
       // 3. Informações em duas colunas (estilo recibo de banco)
       double currentY = 140.0;
@@ -267,21 +289,34 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
           ellipsis: '...',
         );
         valuePainter.layout(maxWidth: 320);
-        valuePainter.paint(canvas, Offset(600 - 48 - valuePainter.width, currentY));
+        valuePainter.paint(
+          canvas,
+          Offset(600 - 48 - valuePainter.width, currentY),
+        );
 
         currentY += 40.0;
       }
 
       drawInfoRow('Aluno', aluno.nome);
-      drawInfoRow('Matrícula', aluno.matricula?.trim().isNotEmpty == true ? aluno.matricula! : 'N/A');
-      drawInfoRow('Referência', _competenciaLabelExtenso(pagamento.competencia));
-      
-      final dataPgto = pagamento.pagoEm != null 
+      drawInfoRow(
+        'Matrícula',
+        aluno.matricula?.trim().isNotEmpty == true ? aluno.matricula! : 'N/A',
+      );
+      drawInfoRow(
+        'Referência',
+        _competenciaLabelExtenso(pagamento.competencia),
+      );
+
+      final dataPgto = pagamento.pagoEm != null
           ? DateFormat('dd/MM/yyyy HH:mm').format(pagamento.pagoEm!)
           : DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
       drawInfoRow('Data/Hora', dataPgto);
 
-      final codControle = _gerarCodigoControle(aluno.id, pagamento.competencia, pagamento.pagoEm);
+      final codControle = _gerarCodigoControle(
+        aluno.id,
+        pagamento.competencia,
+        pagamento.pagoEm,
+      );
       drawInfoRow('Cód. Controle', codControle);
 
       // 4. Painel de Valor Recebido (Caixa Verde Claro Moderno)
@@ -383,7 +418,11 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
       const dashWidth = 8;
       const dashSpace = 6;
       while (startX < 600 - 48) {
-        canvas.drawLine(Offset(startX, 710), Offset(startX + dashWidth, 710), dashPaint);
+        canvas.drawLine(
+          Offset(startX, 710),
+          Offset(startX + dashWidth, 710),
+          dashPaint,
+        );
         startX += dashWidth + dashSpace;
       }
 
@@ -402,7 +441,7 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
         textDirection: ui.TextDirection.ltr,
       );
       digitalPainter.layout();
-      digitalPainter.paint(canvas, Offset(48, 740));
+      digitalPainter.paint(canvas, const Offset(48, 740));
 
       final checkPainter = TextPainter(
         text: const TextSpan(
@@ -448,7 +487,7 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
 
     setState(() => _isSharing = true);
 
-    final dataPgtoStr = widget.pagamento.pagoEm != null 
+    final dataPgtoStr = widget.pagamento.pagoEm != null
         ? DateFormat('dd/MM/yyyy').format(widget.pagamento.pagoEm!)
         : DateFormat('dd/MM/yyyy').format(DateTime.now());
 
@@ -457,7 +496,8 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
       symbol: 'R\$',
     ).format(widget.pagamento.valor);
 
-    final text = '=== COMPROVANTE DE PAGAMENTO ===\n'
+    final text =
+        '=== COMPROVANTE DE PAGAMENTO ===\n'
         'Academia: $gymName\n'
         'Aluno: ${widget.aluno.nome}\n'
         'Competência: ${_competenciaLabelExtenso(widget.pagamento.competencia)}\n'
@@ -467,15 +507,15 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
         '================================';
 
     try {
-      final fileName = 'recibo_${widget.aluno.matricula ?? widget.aluno.id}_${widget.pagamento.competencia}.png';
+      final fileName =
+          'recibo_${widget.aluno.matricula ?? widget.aluno.id}_${widget.pagamento.competencia}.png';
       if (!kIsWeb) {
         final tempDir = Directory.systemTemp;
         final file = File('${tempDir.path}/$fileName');
         await file.writeAsBytes(bytes);
-        
-        await Share.shareXFiles(
-          [XFile(file.path)],
-          text: text,
+
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path)], text: text),
         );
         if (mounted) setState(() => _isSharing = false);
         return;
@@ -485,10 +525,7 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
           name: fileName,
           mimeType: 'image/png',
         );
-        await Share.shareXFiles(
-          [xFile],
-          text: text,
-        );
+        await SharePlus.instance.share(ShareParams(files: [xFile], text: text));
         if (mounted) setState(() => _isSharing = false);
         return;
       }
@@ -497,7 +534,7 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
     }
 
     try {
-      await Share.share(text);
+      await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {}
 
     if (mounted) setState(() => _isSharing = false);
@@ -510,18 +547,21 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
     setState(() => _isDownloading = true);
 
     try {
-      final fileName = 'recibo_${widget.aluno.matricula ?? widget.aluno.id}_${widget.pagamento.competencia}.png';
+      final fileName =
+          'recibo_${widget.aluno.matricula ?? widget.aluno.id}_${widget.pagamento.competencia}.png';
       await saveAndDownloadFile(bytes, fileName);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Recibo salvo no dispositivo com sucesso!')),
+          const SnackBar(
+            content: Text('Recibo salvo no dispositivo com sucesso!'),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao baixar recibo: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Erro ao baixar recibo: $e')));
       }
     } finally {
       if (mounted) setState(() => _isDownloading = false);
@@ -613,7 +653,9 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _isLoading || _isDownloading || _isSharing ? null : _baixar,
+                      onPressed: _isLoading || _isDownloading || _isSharing
+                          ? null
+                          : _baixar,
                       icon: _isDownloading
                           ? const SizedBox(
                               width: 18,
@@ -625,7 +667,9 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusMd,
+                          ),
                         ),
                       ),
                     ),
@@ -650,7 +694,9 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
                       style: FilledButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusMd,
+                          ),
                         ),
                       ),
                     ),

@@ -16,7 +16,6 @@ class AlunoFormResult {
     required this.mensalidade,
     required this.pago,
     this.matricula,
-    this.senha,
     this.mesesAtrasadosAnteriores = 0,
   });
 
@@ -27,7 +26,6 @@ class AlunoFormResult {
   final double mensalidade;
   final bool pago;
   final String? matricula;
-  final String? senha;
   final int mesesAtrasadosAnteriores;
 }
 
@@ -68,9 +66,7 @@ class AlunoFormSheet extends StatefulWidget {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       builder: (context) {
         return AnimatedPadding(
           duration: const Duration(milliseconds: 180),
@@ -126,10 +122,6 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
   late final _matricula = TextEditingController(
     text: widget.initial?.matricula ?? widget.seedMatricula ?? '',
   );
-  late final _senha = TextEditingController(
-    text: widget.initial?.senha ?? '',
-  );
-
   bool _pago = false;
   int _mesesAtrasadosAnteriores = 0;
 
@@ -156,7 +148,6 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
     _dia.dispose();
     _mensalidade.dispose();
     _matricula.dispose();
-    _senha.dispose();
     super.dispose();
   }
 
@@ -199,9 +190,12 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
                 hintText: 'Ex: 0001',
               ),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Informe a matr\u00edcula';
+                if (v == null || v.trim().isEmpty) {
+                  return 'Informe a matr\u00edcula';
+                }
                 final clean = v.trim();
-                final isNew = widget.initial == null || widget.initial!.id.isEmpty;
+                final isNew =
+                    widget.initial == null || widget.initial!.id.isEmpty;
                 if (isNew && widget.matriculasExistentes.contains(clean)) {
                   return 'Matr\u00edcula j\u00e1 est\u00e1 em uso';
                 }
@@ -240,15 +234,6 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
             ),
             const SizedBox(height: 12),
             TextFormField(
-              controller: _senha,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Senha do Aluno (Portal)',
-                hintText: 'Deixe vazio para usar a matrícula',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
               controller: _observacao,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
@@ -262,42 +247,58 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _dia,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(
-                      labelText: 'Dia de vencimento',
+            LayoutBuilder(
+              builder: (context, box) {
+                final inline =
+                    box.maxWidth >= 350 &&
+                    MediaQuery.textScalerOf(context).scale(14) <= 18;
+                final width = inline ? (box.maxWidth - 12) / 2 : box.maxWidth;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: TextFormField(
+                        controller: _dia,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          labelText: 'Dia de vencimento',
+                        ),
+                        validator: (v) {
+                          final n = int.tryParse((v ?? '').trim());
+                          if (n == null || n < 1 || n > 28) {
+                            return '1 a 28';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    validator: (v) {
-                      final n = int.tryParse((v ?? '').trim());
-                      if (n == null || n < 1 || n > 28) {
-                        return '1 a 28';
-                      }
-                      return null;
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _mensalidade,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    inputFormatters: const [BrlCurrencyInputFormatter()],
-                    decoration: const InputDecoration(labelText: 'Mensalidade'),
-                    validator: (v) {
-                      final n = parseBrlCurrency((v ?? '').trim());
-                      if (n == null || n <= 0) return 'Valor inválido';
-                      return null;
-                    },
-                  ),
-                ),
-              ],
+
+                    SizedBox(
+                      width: width,
+                      child: TextFormField(
+                        controller: _mensalidade,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: const [BrlCurrencyInputFormatter()],
+                        decoration: const InputDecoration(
+                          labelText: 'Mensalidade',
+                        ),
+                        validator: (v) {
+                          final n = parseBrlCurrency((v ?? '').trim());
+                          if (n == null || n <= 0) return 'Valor inválido';
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 12),
             SwitchListTile.adaptive(
@@ -309,10 +310,9 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
             if (widget.initial == null) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
-                value: _mesesAtrasadosAnteriores,
-                decoration: const InputDecoration(
-                  labelText: 'Mensalidades em atraso anteriores ao cadastro',
-                ),
+                initialValue: _mesesAtrasadosAnteriores,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Meses em atraso'),
                 items: List.generate(7, (index) {
                   return DropdownMenuItem<int>(
                     value: index,
@@ -320,8 +320,8 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
                       index == 0
                           ? 'Nenhuma'
                           : index == 1
-                              ? '1 mês atrasado'
-                              : '$index meses atrasados',
+                          ? '1 mês atrasado'
+                          : '$index meses atrasados',
                     ),
                   );
                 }),
@@ -339,8 +339,9 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
                 final dia = int.parse(_dia.text.trim());
                 final mensalidade = parseBrlCurrency(_mensalidade.text.trim());
                 if (mensalidade == null || mensalidade <= 0) return;
-                final matriculaVal = _matricula.text.trim().isEmpty ? null : _matricula.text.trim();
-                final senhaVal = _senha.text.trim().isEmpty ? matriculaVal : _senha.text.trim();
+                final matriculaVal = _matricula.text.trim().isEmpty
+                    ? null
+                    : _matricula.text.trim();
 
                 Navigator.of(context).pop(
                   AlunoFormResult(
@@ -351,7 +352,6 @@ class _AlunoFormSheetState extends State<AlunoFormSheet> {
                     mensalidade: mensalidade,
                     pago: _pago,
                     matricula: matriculaVal,
-                    senha: senhaVal,
                     mesesAtrasadosAnteriores: _mesesAtrasadosAnteriores,
                   ),
                 );

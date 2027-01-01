@@ -1,3 +1,4 @@
+import '../../alunos/models/dashboard_stats.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -44,7 +45,10 @@ class ReportExportService {
           padding: const pw.EdgeInsets.only(bottom: 12),
           decoration: const pw.BoxDecoration(
             border: pw.Border(
-              bottom: pw.BorderSide(color: PdfColor.fromInt(0xFFCBD5E1), width: 1),
+              bottom: pw.BorderSide(
+                color: PdfColor.fromInt(0xFFCBD5E1),
+                width: 1,
+              ),
             ),
           ),
           child: pw.Row(
@@ -55,10 +59,10 @@ class ReportExportService {
                 children: [
                   pw.Text(
                     'GymPix',
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                       fontSize: 22,
                       fontWeight: pw.FontWeight.bold,
-                      color: const PdfColor.fromInt(0xFF0F172A),
+                      color: PdfColor.fromInt(0xFF0F172A),
                     ),
                   ),
                   pw.SizedBox(height: 4),
@@ -122,10 +126,10 @@ class ReportExportService {
               'Status',
               'Pago em',
             ],
-            headerStyle: pw.TextStyle(
+            headerStyle: const pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 10,
-              color: const PdfColor.fromInt(0xFF1E293B),
+              color: PdfColor.fromInt(0xFF1E293B),
             ),
             headerDecoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xFFF1F5F9),
@@ -141,7 +145,9 @@ class ReportExportService {
             columnWidths: {
               0: const pw.FlexColumnWidth(2.4),
               1: const pw.FlexColumnWidth(1.8),
-              2: const pw.FlexColumnWidth(1.5), // Aumentado para evitar quebra de "Vencimento"
+              2: const pw.FlexColumnWidth(
+                1.5,
+              ), // Aumentado para evitar quebra de "Vencimento"
               3: const pw.FlexColumnWidth(1.1),
               4: const pw.FlexColumnWidth(1.3),
               5: const pw.FlexColumnWidth(1.3),
@@ -153,9 +159,15 @@ class ReportExportService {
             ),
             data: alunosOrdenados.map((aluno) {
               final statusColor = switch (aluno.status) {
-                PagamentoStatus.pago => const PdfColor.fromInt(0xFF15803D), // Verde
-                PagamentoStatus.atrasado => const PdfColor.fromInt(0xFFB91C1C), // Vermelho
-                PagamentoStatus.pendente => const PdfColor.fromInt(0xFFB45309), // Laranja
+                PagamentoStatus.pago => const PdfColor.fromInt(
+                  0xFF15803D,
+                ), // Verde
+                PagamentoStatus.atrasado => const PdfColor.fromInt(
+                  0xFFB91C1C,
+                ), // Vermelho
+                PagamentoStatus.pendente => const PdfColor.fromInt(
+                  0xFFB45309,
+                ), // Laranja
               };
 
               return [
@@ -209,40 +221,12 @@ class ReportExportService {
     final competencia = Aluno.competenciaAtual(mesReferencia);
     final moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final dataGeracao = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
-    final alunosOrdenados = [...alunos]
-      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
-
-    final pagos = alunosOrdenados
-        .where((a) => a.pagamentoDoMes(mesReferencia).pago)
-        .toList();
-    final atrasados = alunosOrdenados
-        .where(
-          (a) =>
-              a.pagamentoDoMes(mesReferencia).status ==
-              PagamentoStatus.atrasado,
-        )
-        .toList();
-    final pendentes = alunosOrdenados
-        .where(
-          (a) =>
-              a.pagamentoDoMes(mesReferencia).status ==
-              PagamentoStatus.pendente,
-        )
-        .toList();
-
-    final recebido = pagos.fold<double>(
-      0,
-      (s, a) => s + a.pagamentoDoMes(mesReferencia).valor,
-    );
-    final previsto = alunosOrdenados.fold<double>(
-      0,
-      (s, a) => s + a.pagamentoDoMes(mesReferencia).valor,
-    );
-
-    final inadimplencia = alunosOrdenados.isEmpty
-        ? 0.0
-        : (atrasados.length / alunosOrdenados.length) * 100;
-
+    final stats = buildDashboardStats(alunos, mesReferencia);
+    final alunosOrdenados = stats.mensais
+      ..sort(
+        (a, b) =>
+            a.aluno.nome.toLowerCase().compareTo(b.aluno.nome.toLowerCase()),
+      );
     const lineColor = PdfColor.fromInt(0xFFE2E8F0);
     const textMuted = PdfColor.fromInt(0xFF718096);
 
@@ -258,7 +242,10 @@ class ReportExportService {
           padding: const pw.EdgeInsets.only(bottom: 12),
           decoration: const pw.BoxDecoration(
             border: pw.Border(
-              bottom: pw.BorderSide(color: PdfColor.fromInt(0xFFCBD5E1), width: 1),
+              bottom: pw.BorderSide(
+                color: PdfColor.fromInt(0xFFCBD5E1),
+                width: 1,
+              ),
             ),
           ),
           child: pw.Row(
@@ -269,10 +256,10 @@ class ReportExportService {
                 children: [
                   pw.Text(
                     'GymPix',
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                       fontSize: 22,
                       fontWeight: pw.FontWeight.bold,
-                      color: const PdfColor.fromInt(0xFF0F172A),
+                      color: PdfColor.fromInt(0xFF0F172A),
                     ),
                   ),
                   pw.SizedBox(height: 4),
@@ -316,13 +303,13 @@ class ReportExportService {
         build: (context) => [
           // Destaques financeiros (KPIs)
           _buildKpiSection(
-            previsto: previsto,
-            recebido: recebido,
+            previsto: stats.previstoMes,
+            recebido: stats.recebidoMes,
             totalAlunos: alunosOrdenados.length,
-            pagos: pagos.length,
-            pendentes: pendentes.length,
-            atrasados: atrasados.length,
-            inadimplencia: inadimplencia,
+            pagos: stats.totalAlunos - stats.atrasados - stats.pendentes,
+            pendentes: stats.pendentes,
+            atrasados: stats.atrasados,
+            inadimplencia: stats.inadimplenciaPercent,
             moeda: moeda,
           ),
           pw.SizedBox(height: 10),
@@ -336,10 +323,10 @@ class ReportExportService {
               'Status',
               'Pago em',
             ],
-            headerStyle: pw.TextStyle(
+            headerStyle: const pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 10,
-              color: const PdfColor.fromInt(0xFF1E293B),
+              color: PdfColor.fromInt(0xFF1E293B),
             ),
             headerDecoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xFFF1F5F9),
@@ -355,7 +342,9 @@ class ReportExportService {
             columnWidths: {
               0: const pw.FlexColumnWidth(2.4),
               1: const pw.FlexColumnWidth(1.8),
-              2: const pw.FlexColumnWidth(1.5), // Aumentado para evitar quebra de "Vencimento"
+              2: const pw.FlexColumnWidth(
+                1.5,
+              ), // Aumentado para evitar quebra de "Vencimento"
               3: const pw.FlexColumnWidth(1.1),
               4: const pw.FlexColumnWidth(1.3),
               5: const pw.FlexColumnWidth(1.3),
@@ -365,8 +354,9 @@ class ReportExportService {
                 bottom: pw.BorderSide(color: lineColor, width: 0.5),
               ),
             ),
-            data: alunosOrdenados.map((aluno) {
-              final p = aluno.pagamentoDoMes(mesReferencia);
+            data: alunosOrdenados.map((row) {
+              final aluno = row.aluno;
+              final p = row.pagamento;
               final statusColor = switch (p.status) {
                 PagamentoStatus.pago => const PdfColor.fromInt(0xFF15803D),
                 PagamentoStatus.atrasado => const PdfColor.fromInt(0xFFB91C1C),
@@ -376,7 +366,7 @@ class ReportExportService {
               return [
                 aluno.nome,
                 aluno.telefone.isEmpty ? '-' : aluno.telefone,
-                'Dia ${aluno.diaVencimento}',
+                'Dia ${p.diaVencimento}',
                 moeda.format(p.valor),
                 pw.Row(
                   mainAxisSize: pw.MainAxisSize.min,
@@ -441,7 +431,10 @@ class ReportExportService {
           padding: const pw.EdgeInsets.only(bottom: 12),
           decoration: const pw.BoxDecoration(
             border: pw.Border(
-              bottom: pw.BorderSide(color: PdfColor.fromInt(0xFFCBD5E1), width: 1),
+              bottom: pw.BorderSide(
+                color: PdfColor.fromInt(0xFFCBD5E1),
+                width: 1,
+              ),
             ),
           ),
           child: pw.Row(
@@ -452,10 +445,10 @@ class ReportExportService {
                 children: [
                   pw.Text(
                     'GymPix',
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                       fontSize: 22,
                       fontWeight: pw.FontWeight.bold,
-                      color: const PdfColor.fromInt(0xFF0F172A),
+                      color: PdfColor.fromInt(0xFF0F172A),
                     ),
                   ),
                   pw.SizedBox(height: 4),
@@ -503,11 +496,23 @@ class ReportExportService {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.start,
               children: [
-                _buildKpiCard('Total Cadastrados', '$totalCadastrados alunos', color: const PdfColor.fromInt(0xFF2563EB)),
+                _buildKpiCard(
+                  'Total Cadastrados',
+                  '$totalCadastrados alunos',
+                  color: const PdfColor.fromInt(0xFF2563EB),
+                ),
                 pw.SizedBox(width: 14),
-                _buildKpiCard('Alunos Ativos', '$ativos ativos', color: const PdfColor.fromInt(0xFF16A34A)),
+                _buildKpiCard(
+                  'Alunos Ativos',
+                  '$ativos ativos',
+                  color: const PdfColor.fromInt(0xFF16A34A),
+                ),
                 pw.SizedBox(width: 14),
-                _buildKpiCard('Alunos Inativos', '$inativos inativos', color: const PdfColor.fromInt(0xFFDC2626)),
+                _buildKpiCard(
+                  'Alunos Inativos',
+                  '$inativos inativos',
+                  color: const PdfColor.fromInt(0xFFDC2626),
+                ),
               ],
             ),
           ),
@@ -522,10 +527,10 @@ class ReportExportService {
               'Mensalidade',
               'Situacao',
             ],
-            headerStyle: pw.TextStyle(
+            headerStyle: const pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 10,
-              color: const PdfColor.fromInt(0xFF1E293B),
+              color: PdfColor.fromInt(0xFF1E293B),
             ),
             headerDecoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xFFF1F5F9),
@@ -614,11 +619,27 @@ class ReportExportService {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          _buildKpiCard('Total Alunos', '$totalAlunos ativos', color: const PdfColor.fromInt(0xFF2563EB)),
+          _buildKpiCard(
+            'Total Alunos',
+            '$totalAlunos ativos',
+            color: const PdfColor.fromInt(0xFF2563EB),
+          ),
           _buildKpiCard('Faturamento Previsto', moeda.format(previsto)),
-          _buildKpiCard('Recebido', moeda.format(recebido), color: const PdfColor.fromInt(0xFF16A34A)),
-          _buildKpiCard('Em Aberto', moeda.format(emAberto > 0 ? emAberto : 0), color: const PdfColor.fromInt(0xFFD97706)),
-          _buildKpiCard('Inadimplencia', '${inadimplencia.toStringAsFixed(0)}%', color: const PdfColor.fromInt(0xFFDC2626)),
+          _buildKpiCard(
+            'Recebido',
+            moeda.format(recebido),
+            color: const PdfColor.fromInt(0xFF16A34A),
+          ),
+          _buildKpiCard(
+            'Em Aberto',
+            moeda.format(emAberto > 0 ? emAberto : 0),
+            color: const PdfColor.fromInt(0xFFD97706),
+          ),
+          _buildKpiCard(
+            'Inadimplencia',
+            '${inadimplencia.toStringAsFixed(0)}%',
+            color: const PdfColor.fromInt(0xFFDC2626),
+          ),
         ],
       ),
     );
@@ -667,7 +688,9 @@ class ReportExportService {
       ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
 
     final buffer = StringBuffer('\uFEFF');
-    buffer.writeln('Competência;Aluno;Telefone;Dia Vencimento;Valor;Status;Pago em');
+    buffer.writeln(
+      'Competência;Aluno;Telefone;Dia Vencimento;Valor;Status;Pago em',
+    );
     for (final a in alunosOrdenados) {
       final pagoEm = a.pagoEm == null
           ? ''
@@ -703,15 +726,19 @@ class ReportExportService {
     final mesReferencia = referencia ?? DateTime.now();
     final competencia = Aluno.competenciaAtual(mesReferencia);
     final moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-    final alunosOrdenados = [...alunos]
-      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
-
+    final stats = buildDashboardStats(alunos, mesReferencia);
+    final alunosOrdenados = stats.mensais
+      ..sort(
+        (a, b) =>
+            a.aluno.nome.toLowerCase().compareTo(b.aluno.nome.toLowerCase()),
+      );
     final buffer = StringBuffer('\uFEFF');
     buffer.writeln(
       'Competência;Matrícula;Aluno;Telefone;Dia Vencimento;Valor;Status;Pago em',
     );
-    for (final aluno in alunosOrdenados) {
-      final p = aluno.pagamentoDoMes(mesReferencia);
+    for (final row in alunosOrdenados) {
+      final aluno = row.aluno;
+      final p = row.pagamento;
       final pagoEm = p.pagoEm == null
           ? ''
           : DateFormat('dd/MM/yyyy').format(p.pagoEm!);
@@ -721,7 +748,7 @@ class ReportExportService {
           _escapeCsv(aluno.matricula ?? ''),
           _escapeCsv(aluno.nome),
           _escapeCsv(aluno.telefone),
-          aluno.diaVencimento.toString(),
+          p.diaVencimento.toString(),
           _escapeCsv(moeda.format(p.valor)),
           _escapeCsv(p.statusLabel),
           _escapeCsv(pagoEm),

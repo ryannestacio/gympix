@@ -7,7 +7,6 @@ class AlunoCadastroInput {
     required this.mensalidade,
     required this.pago,
     this.matricula,
-    this.senha,
     this.mesesAtrasadosAnteriores = 0,
   });
 
@@ -18,6 +17,5 @@ class AlunoCadastroInput {
   final double mensalidade;
   final bool pago;
   final String? matricula;
-  final String? senha;
   final int mesesAtrasadosAnteriores;
 }

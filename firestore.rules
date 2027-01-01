@@ -18,8 +18,7 @@ service cloud.firestore {
     }
 
     function membershipIsActive() {
-      return membership().get('ativo', false) == true ||
-          (membership().get('status', '') in ['ativo', 'active', 'enabled']);
+      return isActiveFlagOrStatus(membership());
     }
 
     function tenantExists(tenantId) {
@@ -33,9 +32,8 @@ service cloud.firestore {
     }
 
     function tenantIsActive() {
-      return tenant().get('ativo', false) == true ||
-          (tenant().get('status', '') in ['ativo', 'active', 'enabled']) ||
-          (tenant().get('ativo', null) == null && tenant().get('status', null) == null);
+      return isActiveFlagOrStatus(tenant()) ||
+          (!tenant().keys().hasAny(['ativo', 'status']));
     }
 
     function hasTenantAccess(tenantId) {
@@ -47,11 +45,13 @@ service cloud.firestore {
           tenantIsActive();
     }
 
-    function hasMemberTenantAccess(tenantId) {
-      return hasMembership() &&
-          (membership().get('tenantId', '') is string) &&
-          membership().get('tenantId', '') == tenantId &&
-          tenantExists(tenantId);
+    function isOwner(tenantId) {
+      return hasTenantAccess(tenantId) && isActiveFlagOrStatus(tenant()) &&
+          membership().get('role', '') == 'owner';
+    }
+
+    function noCredentials() {
+      return !request.resource.data.keys().hasAny(['senha', 'senhaHash']);
     }
 
     function incomingTenantFieldMatches(tenantId) {
@@ -64,8 +64,8 @@ service cloud.firestore {
     }
 
     function isActiveFlagOrStatus(data) {
-      return data.get('ativo', false) == true ||
-          (data.get('status', '') in ['ativo', 'active', 'enabled']);
+      return data.keys().hasAny(['ativo', 'status']) && data.get('ativo', true) == true &&
+          (data.get('status', 'ativo') in ['ativo', 'active', 'enabled']);
     }
 
     // Vínculo do usuário autenticado ao tenant (somente leitura própria).
@@ -88,14 +88,20 @@ service cloud.firestore {
           request.resource.data.tenantId == tenantId &&
           isActiveFlagOrStatus(request.resource.data);
       allow list: if request.query.limit == 1;
-      allow update: if hasMemberTenantAccess(tenantId);
+      allow update: if hasTenantAccess(tenantId) && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['nome','slug','whatsappContato','updatedAt']);
+      allow update: if hasTenantAccess(tenantId) && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['nextMatriculaCounter','updatedAt']) &&
+          request.resource.data.nextMatriculaCounter is int &&
+          request.resource.data.nextMatriculaCounter > resource.data.get('nextMatriculaCounter', 0);
       allow delete: if false;
 
       // Cadastro de alunos do tenant (restrito aos membros autenticados da academia).
       match /alunos/{alunoId} {
         allow get, list: if hasTenantAccess(tenantId);
-        allow create, update: if hasTenantAccess(tenantId) &&
-            incomingTenantFieldMatches(tenantId);
+        allow create: if hasTenantAccess(tenantId) && noCredentials() && incomingTenantFieldMatches(tenantId);
+        allow update: if hasTenantAccess(tenantId) && incomingTenantFieldMatches(tenantId) &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['senha','senhaHash']);
         allow delete: if false;
 
         // Histórico de envios de cobrança por aluno.
@@ -106,31 +112,38 @@ service cloud.firestore {
         }
       }
 
-      // Projeção pública sanitizada do Portal do Aluno (sem telefone, sem observação e apenas senhaHash).
+      // O servidor entrega somente o extrato da sessão do aluno.
       match /portal_alunos/{matriculaKey} {
-        allow get: if true;
-        allow list: if hasTenantAccess(tenantId);
-        allow create, update: if hasTenantAccess(tenantId) &&
-            incomingTenantFieldMatches(tenantId);
+        allow get, list: if hasTenantAccess(tenantId);
+        allow create, update: if hasTenantAccess(tenantId) && noCredentials() &&
+            request.resource.data.tenantId == tenantId &&
+            !request.resource.data.keys().hasAny(['telefone','observacao']);
         allow delete: if hasTenantAccess(tenantId);
       }
 
-      // Configuração do app/pix do tenant.
       match /config/{docId} {
-        allow get: if hasTenantAccess(tenantId) ||
-            hasMemberTenantAccess(tenantId) ||
-            (isBootstrapTenant(tenantId) && docId in ['app', 'pix']) ||
-            (docId == 'pix');
-        allow list: if hasTenantAccess(tenantId) ||
-            hasMemberTenantAccess(tenantId);
-        allow create: if (hasTenantAccess(tenantId) ||
-              hasMemberTenantAccess(tenantId) ||
-              (isBootstrapTenant(tenantId) &&
-                  docId in ['app', 'pix'])) &&
-            incomingTenantFieldMatches(tenantId);
-        allow update: if (hasTenantAccess(tenantId) ||
-              hasMemberTenantAccess(tenantId)) &&
-            incomingTenantFieldMatches(tenantId);
+        function bootstrapping() {
+          return isBootstrapTenant(tenantId) && !tenantExists(tenantId) &&
+              docId in ['app','pix'];
+        }
+        function canConfigure() {
+          return docId == 'pix' ? isOwner(tenantId) : hasTenantAccess(tenantId);
+        }
+        allow get: if hasTenantAccess(tenantId) || bootstrapping();
+        allow list: if hasTenantAccess(tenantId);
+        function validConfig() {
+          return incomingTenantFieldMatches(tenantId) && (docId != 'pix' || (
+              request.resource.data.get('pixCode', '') is string &&
+              request.resource.data.keys().hasOnly(['pixCode','tenantId','docType','ativo','status','createdAt','updatedAt'])));
+        }
+        allow create: if validConfig() &&
+            (canConfigure() || (bootstrapping() &&
+             isActiveFlagOrStatus(getAfter(/databases/$(database)/documents/tenants/$(tenantId)).data) &&
+             isActiveFlagOrStatus(getAfter(/databases/$(database)/documents/user_tenants/$(request.auth.uid)).data) &&
+             getAfter(/databases/$(database)/documents/user_tenants/$(request.auth.uid)).data.tenantId == tenantId &&
+             getAfter(/databases/$(database)/documents/user_tenants/$(request.auth.uid)).data.role == 'owner'));
+        allow update: if canConfigure() && validConfig() && (docId != 'pix' ||
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']));
         allow delete: if false;
       }
 

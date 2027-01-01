@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:gympix/core/utils/password_hasher.dart';
 import 'package:gympix/features/alunos/models/aluno.dart';
 import 'package:gympix/features/alunos/repository/aluno_mapper.dart';
 import 'package:gympix/features/relatorios/models/competencia_report.dart';
@@ -9,63 +8,6 @@ import 'package:gympix/features/relatorios/services/report_export_service.dart';
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('pt_BR');
-  });
-
-  group('PasswordHasher', () {
-    test('gera hash SHA-256 com salt por tenant e matricula', () {
-      final h1 = PasswordHasher.hashPortalPassword(
-        tenantId: 'academia_a',
-        matricula: '0001',
-        senha: '1234',
-      );
-      final h2 = PasswordHasher.hashPortalPassword(
-        tenantId: 'academia_b',
-        matricula: '0001',
-        senha: '1234',
-      );
-
-      expect(PasswordHasher.isHashed(h1), isTrue);
-      expect(h1, isNot(equals(h2)));
-    });
-
-    test('verifica storedHash corretamente e aceita fallback legado', () {
-      final hash = PasswordHasher.hashPortalPassword(
-        tenantId: 'tenant_1',
-        matricula: '0042',
-        senha: 'minha-senha',
-      );
-
-      expect(
-        PasswordHasher.verifyPortalPassword(
-          tenantId: 'tenant_1',
-          matricula: '0042',
-          candidateSenha: 'minha-senha',
-          storedHash: hash,
-        ),
-        isTrue,
-      );
-
-      expect(
-        PasswordHasher.verifyPortalPassword(
-          tenantId: 'tenant_1',
-          matricula: '0042',
-          candidateSenha: 'errada',
-          storedHash: hash,
-        ),
-        isFalse,
-      );
-
-      // Fallback legado texto puro
-      expect(
-        PasswordHasher.verifyPortalPassword(
-          tenantId: 'tenant_1',
-          matricula: '0042',
-          candidateSenha: 'legado123',
-          legacyPlainSenha: 'legado123',
-        ),
-        isTrue,
-      );
-    });
   });
 
   group('AlunoMapper.toPortalFirestore (Zero PII)', () {
@@ -79,7 +21,6 @@ void main() {
         mensalidade: 110,
         criadoEm: DateTime(2026, 2, 1),
         matricula: '0099',
-        senha: 'segredo-texto-puro',
         pagamentos: {
           '2026-02': PagamentoMensal(
             competencia: '2026-02',
@@ -101,7 +42,7 @@ void main() {
       expect(projection!.containsKey('telefone'), isFalse);
       expect(projection.containsKey('observacao'), isFalse);
       expect(projection.containsKey('senha'), isFalse);
-      expect(projection['senhaHash'], startsWith('sha256\$'));
+      expect(projection.containsKey('senhaHash'), isFalse);
 
       final pagamentos = projection['pagamentos'] as Map<String, Object?>;
       final mes = pagamentos['2026-02'] as Map<String, Object?>;

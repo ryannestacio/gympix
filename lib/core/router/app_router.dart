@@ -13,6 +13,8 @@ import '../../features/configuracoes/ui/config_page.dart';
 import '../../features/home/ui/home_page.dart';
 import '../../features/portal_aluno/ui/portal_login_page.dart';
 import '../../features/portal_aluno/ui/portal_painel_page.dart';
+import '../../features/portal_aluno/ui/portal_maintenance_page.dart';
+import '../constants/app_constants.dart';
 import 'app_shell.dart';
 
 part 'app_router.g.dart';
@@ -121,14 +123,22 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/portal',
         builder: (context, state) {
+          if (AppConstants.portalMaintenance) {
+            return const PortalMaintenancePage();
+          }
           final seedMatricula = state.uri.queryParameters['matricula'];
           final tenantId = state.uri.queryParameters['tenant'];
-          return PortalLoginPage(initialMatricula: seedMatricula, tenantId: tenantId);
+          return PortalLoginPage(
+            initialMatricula: seedMatricula,
+            tenantId: tenantId,
+          );
         },
       ),
       GoRoute(
         path: '/portal/painel',
-        builder: (context, state) => const PortalPainelPage(),
+        builder: (context, state) => AppConstants.portalMaintenance
+            ? const PortalMaintenancePage()
+            : const PortalPainelPage(),
       ),
     ],
     errorBuilder: (context, state) => _RouterErrorPage(error: state.error),

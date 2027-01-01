@@ -1,3 +1,4 @@
+import '../../alunos/models/dashboard_stats.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/constants/firestore_fields.dart';
@@ -114,40 +115,14 @@ class CompetenciaReportTotals {
     List<Aluno> alunos,
     DateTime referencia,
   ) {
-    final competencia = Aluno.competenciaAtual(referencia);
-    final referenciaStatus = Aluno.referenciaStatusDaCompetencia(referencia);
-    final ativos = alunos.where((a) => a.ativo).toList();
-    final pagamentosMes = ativos
-        .map(
-          (a) => a.pagamentoDaCompetencia(
-            competencia,
-            referenciaStatus: referenciaStatus,
-          ),
-        )
-        .toList();
-
-    final pendentes = pagamentosMes
-        .where((p) => p.status == PagamentoStatus.pendente)
-        .length;
-    final atrasados = pagamentosMes
-        .where((p) => p.status == PagamentoStatus.atrasado)
-        .length;
-    final recebidoMes = pagamentosMes
-        .where((p) => p.status == PagamentoStatus.pago)
-        .fold<double>(0, (s, p) => s + p.valor);
-    final previstoMes = pagamentosMes.fold<double>(0, (s, p) => s + p.valor);
-    final totalNaoPago = pendentes + atrasados;
-    final inadimplenciaPercent = ativos.isEmpty
-        ? 0.0
-        : (totalNaoPago / ativos.length) * 100.0;
-
+    final stats = buildDashboardStats(alunos, referencia);
     return CompetenciaReportTotals(
-      totalAlunos: ativos.length,
-      pendentes: pendentes,
-      atrasados: atrasados,
-      recebidoMes: recebidoMes,
-      previstoMes: previstoMes,
-      inadimplenciaPercent: inadimplenciaPercent,
+      totalAlunos: stats.totalAlunos,
+      pendentes: stats.pendentes,
+      atrasados: stats.atrasados,
+      recebidoMes: stats.recebidoMes,
+      previstoMes: stats.previstoMes,
+      inadimplenciaPercent: stats.inadimplenciaPercent,
     );
   }
 
@@ -200,6 +175,7 @@ class CompetenciaReportData {
     final competencia = Aluno.competenciaAtual(referencia);
     final itens =
         alunosFechamento
+            .where((a) => a.competenciasCobraveisAte(referencia).isNotEmpty)
             .map((aluno) => CompetenciaReportItem.fromAluno(aluno, referencia))
             .toList()
           ..sort(

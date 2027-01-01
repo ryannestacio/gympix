@@ -11,7 +11,6 @@ abstract class AlunosWriteRepository {
     required double mensalidade,
     required bool pago,
     String? matricula,
-    String? senha,
     int mesesAtrasadosAnteriores,
   });
 
@@ -42,7 +41,6 @@ class AlunosRepositoryWriteAdapter implements AlunosWriteRepository {
     required double mensalidade,
     required bool pago,
     String? matricula,
-    String? senha,
     int mesesAtrasadosAnteriores = 0,
   }) {
     return _repository.createAluno(
@@ -53,7 +51,6 @@ class AlunosRepositoryWriteAdapter implements AlunosWriteRepository {
       mensalidade: mensalidade,
       pago: pago,
       matricula: matricula,
-      senha: senha,
       mesesAtrasadosAnteriores: mesesAtrasadosAnteriores,
     );
   }
@@ -109,7 +106,6 @@ class SalvarAlunoUseCase {
       mensalidade: input.mensalidade,
       pago: input.pago,
       matricula: input.matricula,
-      senha: input.senha,
       mesesAtrasadosAnteriores: input.mesesAtrasadosAnteriores,
     );
   }
@@ -125,7 +121,6 @@ class SalvarAlunoUseCase {
       diaVencimento: input.diaVencimento,
       mensalidade: input.mensalidade,
       matricula: input.matricula,
-      senha: input.senha,
     );
 
     final mensalidadeMudou = input.mensalidade != original.mensalidade;

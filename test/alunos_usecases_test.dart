@@ -146,7 +146,6 @@ class _FakeAlunosWriteRepository implements AlunosWriteRepository {
     required double mensalidade,
     required bool pago,
     String? matricula,
-    String? senha,
     int mesesAtrasadosAnteriores = 0,
   }) async {
     createCalls++;

@@ -38,10 +38,10 @@ final competenciaFechamentoStreamProvider = StreamProvider.autoDispose
 final competenciaReportLiveProvider =
     Provider.autoDispose<CompetenciaReportData>((ref) {
       final referencia = ref.watch(competenciaSelecionadaProvider);
-      final alunosDashboard =
-          ref.watch(alunosStreamProvider).value ?? const <Aluno>[];
-      final alunosHistorico =
-          ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+      final alunosHistorico = ref
+          .watch(alunosHistoricoStreamProvider)
+          .requireValue;
+      final alunosDashboard = alunosHistorico.where((a) => a.ativo).toList();
       final competencia = Aluno.competenciaAtual(referencia);
       final alunosFechamento = alunosHistorico.where(
         (aluno) => aluno.ativo || aluno.pagamentos.containsKey(competencia),

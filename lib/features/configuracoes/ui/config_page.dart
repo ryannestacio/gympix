@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/firestore_error_formatter.dart';
+import '../../auth/models/auth_session.dart';
+import '../../auth/providers/auth_providers.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../../auth/ui/sign_out_confirmation_dialog.dart';
 import '../providers/config_providers.dart';
@@ -75,6 +77,7 @@ class _ConfigPageState extends ConsumerState<ConfigPage> {
       }
     });
 
+    final owner = ref.watch(authSessionProvider)?.role == TenantRole.owner;
     final pixConfigured = (pixAsync.value ?? '').trim().isNotEmpty;
     final mensalidadeText = mensalidadeAsync.value != null
         ? formatBrl(mensalidadeAsync.value!)
@@ -110,11 +113,13 @@ class _ConfigPageState extends ConsumerState<ConfigPage> {
             ConfigOptionTileCard.text(
               icon: Icons.qr_code_2_outlined,
               title: 'Chave Pix',
-              subtitle: !pixConfigured
+              subtitle: !owner
+                  ? 'Somente o proprietário pode alterar a chave.'
+                  : !pixConfigured
                   ? 'Defina a chave usada nas cobranças.'
                   : 'Chave cadastrada e pronta para uso.',
               onTap: () {
-                if (!pixAsync.isLoading) {
+                if (owner && !pixAsync.isLoading) {
                   ConfigSheets.openPixSheet(
                     context,
                     ref,
