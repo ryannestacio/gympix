@@ -10,11 +10,13 @@ import '../../relatorios/ui/widgets/report_export_sheet.dart';
 import '../controllers/alunos_actions_controller.dart';
 import '../models/aluno.dart';
 import '../providers/alunos_providers.dart';
+import '../repository/alunos_repository.dart';
 import '../services/telefone_whatsapp_service.dart' as whatsapp_phone;
 import '../usecases/aluno_cadastro_input.dart';
 import 'aluno_form_sheet.dart';
 import 'widgets/aluno_card.dart';
 import 'widgets/alunos_header_section.dart';
+import 'widgets/fila_cobranca_sheet.dart';
 
 class AlunosPage extends ConsumerStatefulWidget {
   const AlunosPage({super.key});
@@ -27,19 +29,15 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
   bool _openingForm = false;
   late final TextEditingController _buscaController;
 
-  // Busca com debounce
   String _buscaAtiva = '';
   Timer? _debounceTimer;
 
-  // Ordenacao
   AlunosOrdenacao _ordenacao = AlunosOrdenacao.vencimento;
 
-  // Seeds para formulario
   int? _ultimoDiaVencimento;
   double? _ultimaMensalidade;
   DateTime? _lastSyncAt;
 
-  // Scroll controller para trigger de loadMore
   late final ScrollController _scrollController;
   bool _loadingMorePending = false;
 
@@ -80,7 +78,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
 
   void _onBuscaChanged(String value) {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 260), () {
       if (!mounted) return;
       setState(() => _buscaAtiva = value);
     });
@@ -95,11 +93,17 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
       final nome = aluno.nome.toLowerCase();
       final telefone = aluno.telefone.toLowerCase();
       final telefoneDigitos = _somenteDigitos(aluno.telefone);
+      final matricula = (aluno.matricula ?? '').toLowerCase();
+      final observacao = aluno.observacao.toLowerCase();
       final diaVencimentoStr = aluno.diaVencimento.toString();
       return nome.contains(busca) ||
+          matricula.contains(busca) ||
+          observacao.contains(busca) ||
           telefone.contains(busca) ||
           diaVencimentoStr == busca ||
-          (buscaDigitos.isNotEmpty && telefoneDigitos.contains(buscaDigitos));
+          (buscaDigitos.isNotEmpty &&
+              (telefoneDigitos.contains(buscaDigitos) ||
+                  _somenteDigitos(matricula).contains(buscaDigitos)));
     }).toList();
 
     filtrados.sort((a, b) {
@@ -128,22 +132,25 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
     AlunoFiltro filtro,
     List<Aluno> ativosPaginados,
     List<Aluno> historico,
+    Map<String, Aluno> historicoById,
   ) {
     final referencia = DateTime.now();
     final competenciaAtual = Aluno.competenciaAtual(referencia);
     final referenciaStatus = Aluno.referenciaStatusDaCompetencia(referencia);
-    final historicoById = <String, Aluno>{
-      for (final aluno in historico) aluno.id: aluno,
-    };
-    final ativos = ativosPaginados
-        .map((aluno) => historicoById[aluno.id] ?? aluno)
-        .where((aluno) => aluno.ativo)
-        .toList();
+
+    // Se o stream completo já carregou, usamos ele diretamente para busca/filtro consistentes;
+    // caso contrário usamos a página inicial já disponível.
+    final ativosFonte = historico.isNotEmpty
+        ? historico.where((a) => a.ativo).toList()
+        : ativosPaginados
+              .map((aluno) => historicoById[aluno.id] ?? aluno)
+              .where((aluno) => aluno.ativo)
+              .toList();
 
     return switch (filtro) {
-      AlunoFiltro.todos => ativos,
+      AlunoFiltro.todos => ativosFonte,
       AlunoFiltro.pagos =>
-        ativos
+        ativosFonte
             .where(
               (a) => !a.temEmAbertoAte(
                 referencia,
@@ -151,7 +158,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
               ),
             )
             .toList(),
-      AlunoFiltro.pendentes => ativos.where((a) {
+      AlunoFiltro.pendentes => ativosFonte.where((a) {
         final pagamentoAtual = a.pagamentoDaCompetencia(
           competenciaAtual,
           referenciaStatus: referenciaStatus,
@@ -164,7 +171,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
         return pagamentoAtual.status == PagamentoStatus.pendente &&
             soCompetenciaAtual;
       }).toList(),
-      AlunoFiltro.atrasados => ativos.where((a) {
+      AlunoFiltro.atrasados => ativosFonte.where((a) {
         final pagamentoAtual = a.pagamentoDaCompetencia(
           competenciaAtual,
           referenciaStatus: referenciaStatus,
@@ -182,7 +189,27 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
     };
   }
 
-  /// Provider instance reutilizado na pagina (somente ativos).
+  List<Aluno> _obterFilaCobranca(List<Aluno> historico) {
+    final now = DateTime.now();
+    final hoje = DateTime(now.year, now.month, now.day);
+    final referenciaStatus = Aluno.referenciaStatusDaCompetencia(now);
+    return historico.where((a) {
+      if (!a.ativo) return false;
+      if (a.temEmAbertoAte(now, referenciaStatus: referenciaStatus)) {
+        final atrasados = a
+            .pagamentosAte(now, referenciaStatus: referenciaStatus)
+            .any((p) => p.status == PagamentoStatus.atrasado);
+        if (atrasados) return true;
+        final venc = Aluno.dataVencimento(a.diaVencimento, now);
+        return venc.year == hoje.year &&
+            venc.month == hoje.month &&
+            venc.day == hoje.day;
+      }
+      return false;
+    }).toList()
+      ..sort((a, b) => a.diaVencimento.compareTo(b.diaVencimento));
+  }
+
   AlunosPaginadosProvider get _alunosPaginados =>
       alunosPaginadosProvider(onlyActive: true);
 
@@ -190,13 +217,22 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
   Widget build(BuildContext context) {
     ref.watch(pagamentosAcumuladosBackfillRunnerProvider);
     ref.watch(matriculasBackfillRunnerProvider);
+
     final paginationState = ref.watch(_alunosPaginados);
     final ativosPaginados = paginationState.value ?? const <Aluno>[];
     final historicoAsync = ref.watch(alunosHistoricoStreamProvider);
     final historico = historicoAsync.value ?? const <Aluno>[];
+    final historicoById = ref.watch(alunosByIdProvider);
     final filtro = ref.watch(alunosFiltroProvider);
-    final todosAlunos = historico;
-    final alunosBase = _aplicarFiltro(filtro, ativosPaginados, historico);
+    final filtroCounts = ref.watch(alunosFiltroCountsProvider);
+    final filaCobranca = _obterFilaCobranca(historico);
+
+    final alunosBase = _aplicarFiltro(
+      filtro,
+      ativosPaginados,
+      historico,
+      historicoById,
+    );
     final alunos = _getAlunosOrdenados(alunosBase);
     final stats = ref.watch(dashboardStatsProvider);
     final defaultMensalidade = ref
@@ -204,17 +240,19 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
         .value;
 
     final scheme = Theme.of(context).colorScheme;
-    final isLoading = filtro == AlunoFiltro.inativos
-        ? historicoAsync.isLoading
-        : paginationState.isLoading;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isDesktopShell = screenWidth >= 900;
+    final isLoading =
+        historicoAsync.isLoading &&
+        historico.isEmpty &&
+        paginationState.isLoading;
     final notifier = ref.read(_alunosPaginados.notifier);
-    final hasMore = filtro == AlunoFiltro.inativos ? false : notifier.hasMore;
-    final baseAsync = filtro == AlunoFiltro.inativos
-        ? historicoAsync
-        : paginationState;
-    final hasBaseData = filtro == AlunoFiltro.inativos
-        ? historico.isNotEmpty
-        : ativosPaginados.isNotEmpty;
+    final hasMore =
+        historico.isNotEmpty || filtro == AlunoFiltro.inativos
+            ? false
+            : notifier.hasMore;
+    final baseAsync = historico.isNotEmpty ? historicoAsync : paginationState;
+    final hasBaseData = historico.isNotEmpty || ativosPaginados.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -226,6 +264,9 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                 openingForm: _openingForm,
                 onNovoAluno: () => _onNovoAluno(defaultMensalidade),
                 onExportPdf: () => ReportExportSheet.show(context),
+                onFilaCobranca: () =>
+                    FilaCobrancaSheet.show(context, alunos: filaCobranca),
+                pendingBillingCount: filaCobranca.length,
                 buscaController: _buscaController,
                 busca: _buscaAtiva,
                 onBuscaChanged: _onBuscaChanged,
@@ -237,6 +278,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                 onOrdenacaoChanged: (value) =>
                     setState(() => _ordenacao = value),
                 filtro: filtro,
+                filtroCounts: filtroCounts,
                 onFiltroChanged: (v) {
                   ref.read(alunosFiltroProvider.notifier).select(v);
                 },
@@ -278,7 +320,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                       hasScrollBody: false,
                       child: Center(
                         child: EmptyAlunosState(
-                          hasData: todosAlunos.isNotEmpty,
+                          hasData: historico.isNotEmpty || ativosPaginados.isNotEmpty,
                           hasBusca: _buscaAtiva.trim().isNotEmpty,
                           onResetBusca: () {
                             _buscaController.clear();
@@ -320,7 +362,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                           child: RepaintBoundary(
                             child: _AnimatedCard(
                               key: ValueKey(alunos[i].id),
-                              delay: i > 8 ? 0 : i * 30,
+                              delay: i > 8 ? 0 : i * 25,
                               child: AlunoCard(
                                 alunoId: alunos[i].id,
                                 defaultMensalidade: defaultMensalidade,
@@ -332,54 +374,59 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
                       }, childCount: alunos.length + (hasMore ? 1 : 0)),
                     ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 90)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: isDesktopShell ? 40 : 152),
+            ),
           ],
         ),
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: FloatingActionButton.extended(
-          onPressed: _openingForm
-              ? null
-              : () => _onNovoAluno(defaultMensalidade),
-          backgroundColor: scheme.primary,
-          icon: _openingForm
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.add_rounded, size: 24),
-          label: Text(_openingForm ? 'Abrindo...' : 'Novo aluno'),
-        ),
-      ),
+      floatingActionButton: isDesktopShell
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 76),
+              child: FloatingActionButton.extended(
+                shape: const StadiumBorder(),
+                onPressed: _openingForm
+                    ? null
+                    : () => _onNovoAluno(defaultMensalidade),
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
+                icon: _openingForm
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: scheme.onPrimary,
+                        ),
+                      )
+                    : const Icon(Icons.add_rounded, size: 24),
+                label: Text(_openingForm ? 'Abrindo...' : 'Novo aluno'),
+              ),
+            ),
     );
-  }
-
-  String _calcularProximaMatricula(List<Aluno> alunos) {
-    var maxMatriculaInt = 0;
-    for (final a in alunos) {
-      if (a.matricula != null && a.matricula!.trim().isNotEmpty) {
-        final parsed = int.tryParse(a.matricula!.replaceAll(RegExp(r'\D'), ''));
-        if (parsed != null && parsed > maxMatriculaInt) {
-          maxMatriculaInt = parsed;
-        }
-      }
-    }
-    return (maxMatriculaInt + 1).toString().padLeft(4, '0');
   }
 
   Future<void> _onNovoAluno(double? defaultMensalidade) async {
     if (_openingForm) return;
 
     setState(() => _openingForm = true);
-    final alunos = ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
-    final seedMatricula = _calcularProximaMatricula(alunos);
+    final alunos =
+        ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+    String seedMatricula;
+    try {
+      seedMatricula = await ref
+          .read(alunosRepositoryProvider)
+          .reserveNextMatricula(fallbackAlunos: alunos);
+    } catch (_) {
+      seedMatricula = AlunosRepository.calcularProximaMatriculaLocal(alunos);
+    }
     final matriculasExistentes = alunos
         .map((a) => a.matricula?.trim())
         .whereType<String>()
         .toList();
 
+    if (!mounted) return;
     final result = await AlunoFormSheet.show(
       context,
       title: 'Novo aluno',
@@ -417,7 +464,7 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
         SnackBar(
           content: const Text('Aluno salvo com sucesso.'),
           action: SnackBarAction(
-            label: 'Cadastro r\u00e1pido',
+            label: 'Cadastro rápido',
             onPressed: () => _onNovoAluno(defaultMensalidade),
           ),
         ),
@@ -429,13 +476,8 @@ class _AlunosPageState extends ConsumerState<AlunosPage> {
       ).showSnackBar(SnackBar(content: Text(formatFirestoreError(e))));
     }
   }
-
-
-
-
 }
 
-/// Wrapper de animacao reutilizavel para cards da lista.
 class _AnimatedCard extends StatefulWidget {
   const _AnimatedCard({
     required super.key,
@@ -460,7 +502,7 @@ class _AnimatedCardState extends State<_AnimatedCard>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 260),
       vsync: this,
     );
     _opacity = Tween<double>(
@@ -468,7 +510,7 @@ class _AnimatedCardState extends State<_AnimatedCard>
       end: 1,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.15),
+      begin: const Offset(0, 0.12),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
@@ -497,8 +539,6 @@ class _AnimatedCardState extends State<_AnimatedCard>
     );
   }
 }
-
-// --- Helper functions (fora da classe para reuso) ---
 
 int _compararPeso(int pesoA, int pesoB, int fallback) {
   final compare = pesoB.compareTo(pesoA);

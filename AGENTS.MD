@@ -1,55 +1,40 @@
-# Instruções para o Codex — Projeto React
+# Instruções para Agentes — Projeto GymPix (Flutter + Firebase)
 
-## Perfil de trabalho
+## Perfil e Stack do Projeto
 
-Atue como um desenvolvedor React sênior. Sempre priorize código limpo, componentização, performance, acessibilidade e manutenção futura.
+Atue como um engenheiro **Flutter & Firebase Sênior**. O GymPix é um SaaS multi-tenant para gestão financeira de academias, mensalidades e cobranças Pix, rodando em **Web (`gympixapp.web.app`)**, **Android**, **iOS** e **Desktop**.
 
-## React Best Practices
+- **SDK / Framework**: Flutter 3 (Material 3 customizado) / Dart 3
+- **Gerenciamento de Estado**: `flutter_riverpod` (`^3.0.0`) + `riverpod_annotation`
+- **Roteamento**: `go_router` (`StatefulShellRoute.indexedStack` + rotas públicas `/portal` e `/cobranca`)
+- **Backend**: Firebase Auth + Cloud Firestore Multi-tenant (`tenants/{tenantId}/...` e `user_tenants/{uid}`)
 
-Ao criar, editar ou revisar código React:
+## Boas Práticas de Arquitetura e Performance
 
-- Use componentes funcionais.
-- Separe componentes grandes em componentes menores e reutilizáveis.
-- Evite arquivos gigantes com muita responsabilidade.
-- Prefira composição de componentes em vez de excesso de props.
-- Evite lógica complexa diretamente no JSX.
-- Evite `useEffect` desnecessário. Quando possível, derive estado diretamente.
-- Use `useMemo` e `useCallback` apenas quando fizer sentido real para performance.
-- Mantenha estado local quando possível. Use Context ou store global apenas quando necessário.
-- Não crie dependências novas sem necessidade.
-- Preserve o padrão atual do projeto.
-- Se o projeto usa TypeScript, mantenha tipagem forte e evite `any`.
-- Se o projeto usa Tailwind, siga Tailwind de forma consistente.
-- Se o projeto usa shadcn/ui, reutilize componentes existentes antes de criar novos.
-- Garanta responsividade em desktop, tablet e mobile.
-- Garanta acessibilidade básica: `label`, `aria` quando necessário, foco visível, contraste e HTML semântico.
-- Após alterações relevantes, sugira ou rode `npm run build`, `npm run lint` ou `npm test`, se existirem.
+- **Componentização**: Evite arquivos monolíticos acima de ~400–500 linhas. Separe modais (`*_sheet.dart`), diálogos (`*_dialog.dart`) e cards em `ui/widgets/`.
+- **Riverpod & Rebuilds**:
+  - Prefira uma única fonte de `Stream` por coleção e derive sub-estados com `Provider` + `.select(...)` (lookup `O(1)` por mapa) para não reconstruir listas inteiras quando um único aluno mudar.
+  - Nunca chame `setState` ou dispare microtasks de renderização diretamente dentro de `build()`. Use `initState`, `didUpdateWidget` ou `ref.listen` / `ref.listenManual`.
+- **Firestore & Segurança**:
+  - Use `WriteBatch` para atualizações ou backfills de múltiplos documentos.
+  - Mantenha dados sensíveis (PII como `telefone`, `observacao` e senhas em texto puro) restritos a membros autenticados do tenant (`hasTenantAccess(tenantId)`).
+  - Para o **Portal do Aluno**, utilize apenas a projeção sanitizada `tenants/{tenantId}/portal_alunos/{matriculaKey}` com validação por hash (`PasswordHasher`, SHA-256 + salt).
+- **APIs Modernas Flutter**:
+  - Use `.withValues(alpha: ...)` em vez de `.withOpacity(...)`.
+  - Prefira tokens semânticos de `Theme.of(context).colorScheme` e `AppThemeExtensions.of(context)` em vez de cores hardcoded.
+  - Em `QrImageView`, garanta sempre fundo `Colors.white` explícito para preservar contraste e leitura óptica no modo escuro.
 
-## Padrão visual
+## Padrão Visual e UI/UX
 
-Para interfaces:
+- **Estética Fluida (Não Quadrada)**: A interface **nunca deve parecer quadrada ou rígida**. Utilize cantos orgânicos e arredondados (`AppTheme.radiusMd`, `AppTheme.radiusLg` e formatos em cápsula/`StadiumBorder` / `BorderRadius.circular(999)` para chips, barras flutuantes e ações rápidas).
+- **Identidade GymPix**: Visual premium, tecnológico e confiável, priorizando estética dark moderna, tons de azul (`#4F6BED` / `#6C8CFF`), superfície limpa e hierarquia tipográfica clara.
+- **Responsividade**: Garanta adaptação fluida entre Mobile (Bottom Navigation flutuante) e Desktop/Web Wide (`>= 900px`, com Sidebar flutuante e conteúdo centralizado).
 
-- Evite visual genérico de IA.
-- Use layout moderno, limpo e profissional.
-- Use espaçamento consistente.
-- Use hierarquia visual clara.
-- Evite excesso de efeitos.
-- Prefira visual premium, tecnológico e confiável.
-- Para o site do GymPix, priorize estética dark, azul, branco e aparência corporativa moderna.
+## Validação Obrigatória Após Alterações
 
-## Antes de alterar
+Sempre valide alterações relevantes executando:
 
-Antes de modificar arquivos importantes:
-
-- Leia a estrutura do projeto.
-- Identifique o framework usado: Vite, React Router, Next, Firebase etc.
-- Preserve a arquitetura existente quando ela estiver correta.
-- Explique rapidamente o que será alterado.
-
-## Depois de alterar
-
-Ao finalizar:
-
-- Resuma os arquivos modificados.
-- Explique o motivo técnico das mudanças.
-- Aponte se algo precisa ser testado manualmente.
+1. `flutter analyze`
+2. `flutter test`
+3. `flutter build web --release` (quando alterar rotas, código Web ou assets)
+4. `npm run emulator:test:firestore` (quando alterar `firestore.rules`)

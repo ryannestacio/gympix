@@ -80,12 +80,38 @@ beforeEach(async () => {
 });
 
 describe('Firestore security rules (multi-tenant)', () => {
-  test('deny reads for unauthenticated users', async () => {
+  test('deny reads for unauthenticated users on protected collections and allow exact get on portal_alunos', async () => {
     await seedTenantMembership({ uid: 'tenant_admin' });
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const adminDb = context.firestore();
+      await setDoc(doc(adminDb, 'tenants', 'tenant_admin', 'alunos', 'a1'), {
+        tenantId: 'tenant_admin',
+        nome: 'Aluno Privado',
+        telefone: '82999999999',
+      });
+      await setDoc(doc(adminDb, 'tenants', 'tenant_admin', 'portal_alunos', '0001'), {
+        tenantId: 'tenant_admin',
+        alunoId: 'a1',
+        nome: 'Aluno Privado',
+        matricula: '0001',
+        senhaHash: 'sha256$abc',
+      });
+    });
+
     const db = testEnv.unauthenticatedContext().firestore();
 
     await assertSucceeds(getDoc(doc(db, 'tenants', 'tenant_admin')));
     await assertFails(getDoc(doc(db, 'user_tenants', 'tenant_admin')));
+    await assertFails(getDoc(doc(db, 'tenants', 'tenant_admin', 'alunos', 'a1')));
+    await assertFails(
+      getDocs(query(collection(db, 'tenants', 'tenant_admin', 'alunos'), limit(1))),
+    );
+    await assertSucceeds(
+      getDoc(doc(db, 'tenants', 'tenant_admin', 'portal_alunos', '0001')),
+    );
+    await assertFails(
+      getDocs(query(collection(db, 'tenants', 'tenant_admin', 'portal_alunos'), limit(1))),
+    );
   });
 
   test('allow bootstrap create for own tenant and own membership', async () => {

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Paleta e tokens do design system GymPix.
+import 'app_theme.dart';
+import 'app_theme_extensions.dart';
+
+/// Paleta base legada do design system GymPix.
+/// Em novos widgets, prefira `Theme.of(context).colorScheme` e [AppThemeExtensions.of].
+/// Para raios e espaçamentos, utilize [AppTheme].
 abstract class AppColors {
   static const Color primary = Color(0xFF4F6BED);
   static const Color background = Color(0xFFF6F7FB);

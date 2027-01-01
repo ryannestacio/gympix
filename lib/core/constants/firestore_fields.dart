@@ -21,5 +21,6 @@ class FirestoreDocTypes {
   static const String appConfig = 'app_config';
   static const String pixConfig = 'pix_config';
   static const String aluno = 'aluno';
+  static const String portalAluno = 'portal_aluno';
   static const String fechamentoMensal = 'fechamento_mensal';
 }

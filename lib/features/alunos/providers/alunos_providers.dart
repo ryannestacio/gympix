@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'
-    show FutureProvider, Notifier, NotifierProvider, Provider, StreamProvider;
+    hide AsyncError, AsyncLoading, AsyncData, AsyncValue, Ref;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/providers/firebase_providers.dart';
@@ -12,6 +12,9 @@ import '../services/vencimento_hoje_notification_service.dart';
 part 'alunos_providers.g.dart';
 
 enum AlunoFiltro { todos, pagos, pendentes, atrasados, inativos }
+
+/// Chaves já processadas por sessão para evitar varreduras repetidas de backfill a cada snapshot.
+final Set<String> _executedSessionBackfills = <String>{};
 
 class CompetenciaSelecionadaNotifier extends Notifier<DateTime> {
   @override
@@ -39,12 +42,7 @@ AlunosRepository alunosRepository(Ref ref) {
   return AlunosRepository(ref.watch(firestoreProvider), session.tenantId);
 }
 
-// --- Streams em tempo real (mantidos para stats e reportes) ---
-
-@riverpod
-Stream<List<Aluno>> alunosStream(Ref ref) {
-  return ref.watch(alunosRepositoryProvider).watchAlunosAtivos();
-}
+// --- Fonte única de stream em tempo real (evita múltiplos listeners duplicados no Firestore) ---
 
 final alunosHistoricoStreamProvider = StreamProvider.autoDispose<List<Aluno>>((
   ref,
@@ -52,13 +50,27 @@ final alunosHistoricoStreamProvider = StreamProvider.autoDispose<List<Aluno>>((
   return ref.watch(alunosRepositoryProvider).watchTodosAlunos();
 });
 
-final alunoProvider = Provider.family.autoDispose<Aluno?, String>((ref, id) {
+@riverpod
+Stream<List<Aluno>> alunosStream(Ref ref) {
+  // Deriva do stream único de histórico para não abrir um segundo listener completo no Firestore.
+  final todosAsync = ref.watch(alunosHistoricoStreamProvider);
+  return todosAsync.when(
+    data: (todos) => Stream.value(todos.where((a) => a.ativo).toList()),
+    loading: () => const Stream.empty(),
+    error: Stream.error,
+  );
+}
+
+/// Índice O(1) em memória por ID para evitar busca linear O(N) em cada card.
+final alunosByIdProvider = Provider.autoDispose<Map<String, Aluno>>((ref) {
   final list = ref.watch(alunosHistoricoStreamProvider).value;
-  if (list == null) return null;
-  for (final a in list) {
-    if (a.id == id) return a;
-  }
-  return null;
+  if (list == null || list.isEmpty) return const <String, Aluno>{};
+  return <String, Aluno>{for (final aluno in list) aluno.id: aluno};
+});
+
+/// Usa `.select` para que apenas o card do aluno alterado seja reconstruído.
+final alunoProvider = Provider.family.autoDispose<Aluno?, String>((ref, id) {
+  return ref.watch(alunosByIdProvider.select((map) => map[id]));
 });
 
 final vencimentoHojeNotificationServiceProvider =
@@ -93,33 +105,57 @@ final vencimentoHojeNotificationRunnerProvider =
 
 final pagamentosAcumuladosBackfillRunnerProvider =
     FutureProvider.autoDispose<int>((ref) async {
+      final session = ref.watch(authSessionProvider);
       final alunos =
           ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
-      if (alunos.isEmpty) return 0;
+      if (session == null || alunos.isEmpty) return 0;
+
+      final key =
+          'pagamentos:${session.tenantId}:${Aluno.competenciaAtual()}:${alunos.length}';
+      if (_executedSessionBackfills.contains(key)) return 0;
 
       try {
-        return await ref
+        final count = await ref
             .read(alunosRepositoryProvider)
             .backfillPagamentosAcumulados(alunos: alunos);
+        _executedSessionBackfills.add(key);
+        return count;
       } catch (_) {
         return 0;
       }
     });
 
-final matriculasBackfillRunnerProvider =
-    FutureProvider.autoDispose<int>((ref) async {
-      final alunos =
-          ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
-      if (alunos.isEmpty) return 0;
+final matriculasBackfillRunnerProvider = FutureProvider.autoDispose<int>((
+  ref,
+) async {
+  final session = ref.watch(authSessionProvider);
+  final alunos =
+      ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+  if (session == null || alunos.isEmpty) return 0;
 
-      try {
-        return await ref
-            .read(alunosRepositoryProvider)
-            .backfillMatriculas(alunos: alunos);
-      } catch (_) {
-        return 0;
-      }
-    });
+  final hasMissingMatricula = alunos.any(
+    (a) => a.matricula == null || a.matricula!.trim().isEmpty,
+  );
+  final portalKey = 'portal:${session.tenantId}:${alunos.length}';
+
+  try {
+    var updated = 0;
+    if (hasMissingMatricula) {
+      updated += await ref
+          .read(alunosRepositoryProvider)
+          .backfillMatriculas(alunos: alunos);
+    }
+    if (!_executedSessionBackfills.contains(portalKey)) {
+      await ref
+          .read(alunosRepositoryProvider)
+          .backfillPortalProjections(alunos: alunos);
+      _executedSessionBackfills.add(portalKey);
+    }
+    return updated;
+  } catch (_) {
+    return 0;
+  }
+});
 
 // --- Lista paginada com startAfterDocument ---
 
@@ -133,7 +169,6 @@ class AlunosPaginados extends _$AlunosPaginados {
 
   @override
   AsyncValue<List<Aluno>> build({bool onlyActive = true}) {
-    // Reset quando muda o parametro
     _alunos.clear();
     _ids.clear();
     _lastDoc = null;
@@ -142,7 +177,6 @@ class AlunosPaginados extends _$AlunosPaginados {
 
     ref.keepAlive();
 
-    // Primeira pagina carrega no build
     _loadNextPage();
     return const AsyncLoading();
   }
@@ -154,10 +188,8 @@ class AlunosPaginados extends _$AlunosPaginados {
     _loadingMore = false;
   }
 
-  /// True se existem mais paginas para carregar.
   bool get hasMore => _hasMore && !_loadingMore;
 
-  /// Forca recarregamento completo (limpa cache).
   void refresh() {
     _alunos.clear();
     _ids.clear();
@@ -190,8 +222,6 @@ class AlunosPaginados extends _$AlunosPaginados {
         _hasMore = page.hasMore;
         hopCount++;
 
-        // Quando onlyActive=true, uma pagina pode vir vazia apos filtro.
-        // Avanca automaticamente ate achar ativos ou acabar as paginas.
         keepPaging = onlyActive && !addedAny && _hasMore && hopCount < 40;
       }
 
@@ -200,14 +230,13 @@ class AlunosPaginados extends _$AlunosPaginados {
       if (_alunos.isEmpty) {
         state = AsyncError(e, st);
       } else {
-        // Mantem dados anteriores como fallback
         state = AsyncData(_alunos.toList());
       }
     }
   }
 }
 
-// --- Filtro e stats mantidos ---
+// --- Filtro, contadores ao vivo e stats ---
 
 @riverpod
 class AlunosFiltro extends _$AlunosFiltro {
@@ -218,6 +247,67 @@ class AlunosFiltro extends _$AlunosFiltro {
     state = value;
   }
 }
+
+/// Contadores ao vivo por filtro para exibição nos chips de AlunosPage.
+final alunosFiltroCountsProvider =
+    Provider.autoDispose<Map<AlunoFiltro, int>>((ref) {
+      final alunos =
+          ref.watch(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+      if (alunos.isEmpty) {
+        return const {
+          AlunoFiltro.todos: 0,
+          AlunoFiltro.pagos: 0,
+          AlunoFiltro.pendentes: 0,
+          AlunoFiltro.atrasados: 0,
+          AlunoFiltro.inativos: 0,
+        };
+      }
+
+      final referencia = DateTime.now();
+      final competenciaAtual = Aluno.competenciaAtual(referencia);
+      final referenciaStatus = Aluno.referenciaStatusDaCompetencia(referencia);
+
+      var ativosCount = 0;
+      var pagosCount = 0;
+      var pendentesCount = 0;
+      var atrasadosCount = 0;
+      var inativosCount = 0;
+
+      for (final a in alunos) {
+        if (!a.ativo) {
+          inativosCount++;
+          continue;
+        }
+        ativosCount++;
+        final emAbertoTotal = a.totalCompetenciasEmAbertoAte(
+          referencia,
+          referenciaStatus: referenciaStatus,
+        );
+        if (emAbertoTotal == 0) {
+          pagosCount++;
+          continue;
+        }
+        final pagamentoAtual = a.pagamentoDaCompetencia(
+          competenciaAtual,
+          referenciaStatus: referenciaStatus,
+        );
+        final soCompetenciaAtual = !pagamentoAtual.pago && emAbertoTotal == 1;
+        if (pagamentoAtual.status == PagamentoStatus.pendente &&
+            soCompetenciaAtual) {
+          pendentesCount++;
+        } else {
+          atrasadosCount++;
+        }
+      }
+
+      return {
+        AlunoFiltro.todos: ativosCount,
+        AlunoFiltro.pagos: pagosCount,
+        AlunoFiltro.pendentes: pendentesCount,
+        AlunoFiltro.atrasados: atrasadosCount,
+        AlunoFiltro.inativos: inativosCount,
+      };
+    });
 
 @riverpod
 List<Aluno> alunosFiltrados(Ref ref) {

@@ -66,18 +66,33 @@ class CobrancaPage extends StatelessWidget {
                   else
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: scheme.surface,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(AppTheme.radiusLg),
                         border: Border.all(
-                          color: scheme.outline.withValues(alpha: 0.3),
+                          color: scheme.outline.withValues(alpha: 0.25),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 20,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(AppTheme.spacingMd),
                         child: QrImageView(
                           data: pix,
                           size: 240,
-                          backgroundColor: scheme.surface,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: Color(0xFF000000),
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: Color(0xFF000000),
+                          ),
                         ),
                       ),
                     ),

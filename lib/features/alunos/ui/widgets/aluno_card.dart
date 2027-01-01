@@ -6,23 +6,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../../core/domain/inadimplencia_config.dart';
 import '../../../../core/domain/inadimplencia_status.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_theme_extensions.dart';
 import '../../../../core/utils/firestore_error_formatter.dart';
+import '../../../../core/widgets/whatsapp_icon.dart';
 import '../../../configuracoes/providers/config_providers.dart';
 import '../../controllers/alunos_actions_controller.dart';
 import '../../models/aluno.dart';
+import '../../providers/alunos_providers.dart';
+import '../../repository/alunos_repository.dart';
 import '../../services/telefone_whatsapp_service.dart';
 import '../../usecases/aluno_cadastro_input.dart';
 import '../aluno_form_sheet.dart';
+import 'aluno_cobrar_sheet.dart';
 import 'aluno_history_sheet.dart';
-import '../../providers/alunos_providers.dart';
-import 'aluno_receipt_dialog.dart';
 import 'aluno_id_card_dialog.dart';
+import 'receipt_dialog.dart';
 
 class AlunoCard extends ConsumerStatefulWidget {
   const AlunoCard({
@@ -441,11 +443,7 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                                     !temTelefoneWhatsAppValido(aluno.telefone)
                                 ? null
                                 : _onWhatsApp,
-                            icon: const FaIcon(
-                              FontAwesomeIcons.whatsapp,
-                              size: 18,
-                              color: Color(0xFF25D366),
-                            ),
+                            icon: const WhatsAppIcon(size: 18),
                             label: const Text('WhatsApp'),
                           ),
                         ),
@@ -523,11 +521,7 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
                                   !temTelefoneWhatsAppValido(aluno.telefone)
                               ? null
                               : _onWhatsApp,
-                          icon: const FaIcon(
-                            FontAwesomeIcons.whatsapp,
-                            size: 18,
-                            color: Color(0xFF25D366),
-                          ),
+                          icon: const WhatsAppIcon(size: 18),
                           label: const Text('WhatsApp'),
                         ),
                       ),
@@ -587,6 +581,7 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     required String successMessage,
     required String pendingMessage,
     String? cardMessage,
+    SnackBarAction? successAction,
   }) async {
     if (_busy || _runningOperations.contains(operationId)) return;
 
@@ -618,9 +613,9 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
         cardMessage ?? successMessage,
         color: AppThemeExtensions.of(context).success,
       );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(successMessage)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMessage), action: successAction),
+      );
     } catch (e) {
       if (!mounted) return;
       if (showedPendingFeedback) {
@@ -701,27 +696,23 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     );
   }
 
-  String _calcularProximaMatricula(List<Aluno> alunos) {
-    var maxMatriculaInt = 0;
-    for (final a in alunos) {
-      if (a.matricula != null && a.matricula!.trim().isNotEmpty) {
-        final parsed = int.tryParse(a.matricula!.replaceAll(RegExp(r'\D'), ''));
-        if (parsed != null && parsed > maxMatriculaInt) {
-          maxMatriculaInt = parsed;
-        }
-      }
-    }
-    return (maxMatriculaInt + 1).toString().padLeft(4, '0');
-  }
-
   Future<void> _onDuplicarCadastro() async {
-    final alunos = ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
-    final seedMatricula = _calcularProximaMatricula(alunos);
+    final alunos =
+        ref.read(alunosHistoricoStreamProvider).value ?? const <Aluno>[];
+    String seedMatricula;
+    try {
+      seedMatricula = await ref
+          .read(alunosRepositoryProvider)
+          .reserveNextMatricula(fallbackAlunos: alunos);
+    } catch (_) {
+      seedMatricula = AlunosRepository.calcularProximaMatriculaLocal(alunos);
+    }
     final matriculasExistentes = alunos
         .map((a) => a.matricula?.trim())
         .whereType<String>()
         .toList();
 
+    if (!mounted) return;
     final result = await AlunoFormSheet.show(
       context,
       title: 'Duplicar cadastro',
@@ -838,6 +829,21 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
     final registro = await RegistroPagamentoSheet.show(context, aluno: aluno);
     if (registro == null) return;
 
+    final competenciaAtual = Aluno.competenciaAtual();
+    final reciboSnapshot = PagamentoMensal(
+      competencia: competenciaAtual,
+      valor: registro.valor,
+      status: PagamentoStatus.pago,
+      diaVencimento: Aluno.diaVencimentoEfetivo(
+        aluno.diaVencimento,
+        registro.pagoEm,
+      ),
+      pagoEm: registro.pagoEm,
+      comprovanteUrl: registro.comprovanteUrl,
+      observacao: registro.observacao,
+    );
+    final alunoSnapshot = aluno;
+
     await _runGuarded(
       () async {
         await ref
@@ -849,15 +855,28 @@ class _AlunoCardState extends ConsumerState<AlunoCard> {
               comprovanteUrl: registro.comprovanteUrl,
               observacao: registro.observacao,
               operationId:
-                  'aluno:${aluno.id}:pagamento:registrar:${Aluno.competenciaAtual()}',
+                  'aluno:${aluno.id}:pagamento:registrar:$competenciaAtual',
             );
       },
       operationId:
-          'aluno:${aluno.id}:pagamento:registrar:${Aluno.competenciaAtual()}',
+          'aluno:${aluno.id}:pagamento:registrar:$competenciaAtual',
       successMessage: 'Pagamento registrado.',
       pendingMessage:
           'Pagamento registrado localmente. A sincroniza\u00e7\u00e3o pode levar alguns segundos.',
       cardMessage: 'Pagamento registrado',
+      successAction: SnackBarAction(
+        label: 'Ver recibo',
+        onPressed: () {
+          if (!mounted) return;
+          final latestAluno =
+              ref.read(alunoProvider(widget.alunoId)) ?? alunoSnapshot;
+          ReceiptDialog.show(
+            context,
+            aluno: latestAluno,
+            pagamento: reciboSnapshot,
+          );
+        },
+      ),
     );
   }
 

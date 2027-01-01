@@ -12,6 +12,8 @@ class AlunosHeaderSection extends StatelessWidget {
     required this.openingForm,
     required this.onNovoAluno,
     required this.onExportPdf,
+    required this.onFilaCobranca,
+    required this.pendingBillingCount,
     required this.buscaController,
     required this.busca,
     required this.onBuscaChanged,
@@ -20,6 +22,7 @@ class AlunosHeaderSection extends StatelessWidget {
     required this.onOrdenacaoChanged,
     required this.filtro,
     required this.onFiltroChanged,
+    required this.filtroCounts,
     required this.stats,
     required this.isSyncing,
     required this.lastSyncAt,
@@ -28,6 +31,8 @@ class AlunosHeaderSection extends StatelessWidget {
   final bool openingForm;
   final VoidCallback onNovoAluno;
   final VoidCallback onExportPdf;
+  final VoidCallback onFilaCobranca;
+  final int pendingBillingCount;
   final TextEditingController buscaController;
   final String busca;
   final ValueChanged<String> onBuscaChanged;
@@ -36,6 +41,7 @@ class AlunosHeaderSection extends StatelessWidget {
   final ValueChanged<AlunosOrdenacao> onOrdenacaoChanged;
   final AlunoFiltro filtro;
   final ValueChanged<AlunoFiltro> onFiltroChanged;
+  final Map<AlunoFiltro, int> filtroCounts;
   final DashboardStats stats;
   final bool isSyncing;
   final DateTime? lastSyncAt;
@@ -44,6 +50,8 @@ class AlunosHeaderSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isDesktop =
+        MediaQuery.sizeOf(context).width >= 900;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -65,33 +73,60 @@ class AlunosHeaderSection extends StatelessWidget {
                   ),
                 ),
               ),
-              GestureDetector(
-                onTap: onExportPdf,
-                child: Container(
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                    border: Border.all(color: scheme.outline),
+              if (pendingBillingCount > 0) ...[
+                FilledButton.tonalIcon(
+                  onPressed: onFilaCobranca,
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.picture_as_pdf_outlined,
-                    size: 18,
-                    color: scheme.primary,
+                  icon: const Icon(Icons.bolt_rounded, size: 18),
+                  label: Text('Cobrar ($pendingBillingCount)'),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Tooltip(
+                message: 'Exportar relatórios (PDF e CSV)',
+                child: Material(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  child: InkWell(
+                    onTap: onExportPdf,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                        border: Border.all(color: scheme.outline),
+                      ),
+                      child: Icon(
+                        Icons.ios_share_rounded,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: openingForm ? null : onNovoAluno,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Adicionar'),
-              ),
+              if (isDesktop) ...[
+                const SizedBox(width: 10),
+                FilledButton.icon(
+                  onPressed: openingForm ? null : onNovoAluno,
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Novo aluno'),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            'Cadastro, cobran\u00e7a e status mensal em um s\u00f3 lugar.',
+            'Cadastro, cobrança e status mensal em um só lugar.',
             style: textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -108,34 +143,10 @@ class AlunosHeaderSection extends StatelessWidget {
             onOrdenacaoChanged: onOrdenacaoChanged,
           ),
           const SizedBox(height: AppTheme.spacingMd),
-          FiltroChips(value: filtro, onChanged: onFiltroChanged),
-          const SizedBox(height: AppTheme.spacingSm),
-          Row(
-            children: [
-              Expanded(
-                child: InfoBadge(
-                  icon: Icons.people_outline_rounded,
-                  label: 'Ativos',
-                  value: '${stats.totalAlunos}',
-                ),
-              ),
-              const SizedBox(width: AppTheme.spacingSm),
-              Expanded(
-                child: InfoBadge(
-                  icon: Icons.schedule_rounded,
-                  label: 'Pendentes',
-                  value: '${stats.pendentes}',
-                ),
-              ),
-              const SizedBox(width: AppTheme.spacingSm),
-              Expanded(
-                child: InfoBadge(
-                  icon: Icons.warning_amber_rounded,
-                  label: 'Atrasados',
-                  value: '${stats.atrasados}',
-                ),
-              ),
-            ],
+          FiltroChips(
+            value: filtro,
+            counts: filtroCounts,
+            onChanged: onFiltroChanged,
           ),
         ],
       ),
@@ -172,7 +183,7 @@ class BuscaOrdenacaoBar extends StatelessWidget {
             onChanged: onBuscaChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Buscar por nome ou telefone',
+              hintText: 'Buscar por nome, matrícula, telefone ou observação',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: busca.trim().isEmpty
                   ? null
@@ -187,6 +198,9 @@ class BuscaOrdenacaoBar extends StatelessWidget {
         PopupMenuButton<AlunosOrdenacao>(
           tooltip: 'Ordenar lista',
           onSelected: onOrdenacaoChanged,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          ),
           itemBuilder: (context) => AlunosOrdenacao.values
               .map(
                 (item) => PopupMenuItem<AlunosOrdenacao>(
@@ -208,11 +222,11 @@ class BuscaOrdenacaoBar extends StatelessWidget {
               )
               .toList(),
           child: Container(
-            height: 54,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: scheme.surface,
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
               border: Border.all(color: scheme.outline),
             ),
             child: Row(
@@ -220,7 +234,7 @@ class BuscaOrdenacaoBar extends StatelessWidget {
                 Icon(Icons.swap_vert_rounded, color: scheme.primary, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'Ordenar',
+                  ordenacaoLabel(ordenacao),
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: scheme.onSurface,
                     fontWeight: FontWeight.w600,
@@ -236,10 +250,16 @@ class BuscaOrdenacaoBar extends StatelessWidget {
 }
 
 class FiltroChips extends StatelessWidget {
-  const FiltroChips({super.key, required this.value, required this.onChanged});
+  const FiltroChips({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.counts = const {},
+  });
 
   final AlunoFiltro value;
   final ValueChanged<AlunoFiltro> onChanged;
+  final Map<AlunoFiltro, int> counts;
 
   @override
   Widget build(BuildContext context) {
@@ -251,18 +271,22 @@ class FiltroChips extends StatelessWidget {
       _FiltroChipItem(label: 'Inativos', value: AlunoFiltro.inativos),
     ];
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: List.generate(items.length, (index) {
-        final item = items[index];
-        return _Chip(
-          label: item.label,
-          selected: value == item.value,
-          index: index,
-          onTap: () => onChanged(item.value),
-        );
-      }),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: List.generate(items.length, (index) {
+          final item = items[index];
+          return Padding(
+            padding: EdgeInsets.only(right: index == items.length - 1 ? 0 : 8),
+            child: _Chip(
+              label: item.label,
+              count: counts[item.value],
+              selected: value == item.value,
+              onTap: () => onChanged(item.value),
+            ),
+          );
+        }),
+      ),
     );
   }
 }
@@ -278,150 +302,78 @@ class _Chip extends StatelessWidget {
   const _Chip({
     required this.label,
     required this.selected,
-    required this.index,
     required this.onTap,
+    this.count,
   });
 
   final String label;
+  final int? count;
   final bool selected;
-  final int index;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = _chipRadius(index);
-    final padding = _chipPadding(index);
-    final yOffset = switch (index) {
-      0 => 0.0,
-      1 => -1.5,
-      2 => 1.0,
-      3 => -2.0,
-      _ => 0.5,
-    };
+    final pillRadius = BorderRadius.circular(999);
 
-    return Transform.translate(
-      offset: Offset(0, yOffset),
-      child: Material(
-        color: selected
-            ? scheme.primaryContainer.withValues(alpha: 0.62)
-            : scheme.surface,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOutCubic,
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: selected ? scheme.primary : scheme.outline,
-                width: selected ? 1.5 : 1,
-              ),
+    return Material(
+      color: selected
+          ? scheme.primaryContainer.withValues(alpha: 0.72)
+          : scheme.surface,
+      borderRadius: pillRadius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: pillRadius,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: pillRadius,
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outline,
+              width: selected ? 1.5 : 1,
             ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
               ),
-            ),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.primary.withValues(alpha: 0.16)
+                        : scheme.outline.withValues(alpha: 0.35),
+                    borderRadius: pillRadius,
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-      ),
-    );
-  }
-
-  BorderRadius _chipRadius(int index) {
-    return switch (index) {
-      0 => const BorderRadius.only(
-        topLeft: Radius.circular(22),
-        topRight: Radius.circular(14),
-        bottomLeft: Radius.circular(14),
-        bottomRight: Radius.circular(22),
-      ),
-      1 => const BorderRadius.only(
-        topLeft: Radius.circular(16),
-        topRight: Radius.circular(22),
-        bottomLeft: Radius.circular(22),
-        bottomRight: Radius.circular(12),
-      ),
-      2 => const BorderRadius.only(
-        topLeft: Radius.circular(20),
-        topRight: Radius.circular(12),
-        bottomLeft: Radius.circular(12),
-        bottomRight: Radius.circular(24),
-      ),
-      3 => const BorderRadius.only(
-        topLeft: Radius.circular(14),
-        topRight: Radius.circular(24),
-        bottomLeft: Radius.circular(20),
-        bottomRight: Radius.circular(14),
-      ),
-      _ => const BorderRadius.only(
-        topLeft: Radius.circular(24),
-        topRight: Radius.circular(14),
-        bottomLeft: Radius.circular(18),
-        bottomRight: Radius.circular(20),
-      ),
-    };
-  }
-
-  EdgeInsets _chipPadding(int index) {
-    return switch (index) {
-      0 => const EdgeInsets.fromLTRB(17, 9, 14, 8),
-      1 => const EdgeInsets.fromLTRB(15, 8, 17, 10),
-      2 => const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      3 => const EdgeInsets.fromLTRB(15, 8, 18, 9),
-      _ => const EdgeInsets.fromLTRB(16, 9, 15, 9),
-    };
-  }
-}
-
-class InfoBadge extends StatelessWidget {
-  const InfoBadge({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.spacingSm,
-        vertical: AppTheme.spacingXs,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 18, color: scheme.primary),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          Text(
-            label,
-            style: textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -443,23 +395,23 @@ class SyncStatusChip extends StatelessWidget {
     final label = isSyncing
         ? 'Sincronizando...'
         : lastSyncAt == null
-        ? 'Aguardando sincroniza\u00e7\u00e3o'
-        : 'Atualizado \u00e0s ${DateFormat('HH:mm').format(lastSyncAt!)}';
+        ? 'Sincronizado em tempo real'
+        : 'Atualizado às ${DateFormat('HH:mm').format(lastSyncAt!)}';
     final color = isSyncing ? scheme.primary : scheme.onSurfaceVariant;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.8)),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.7)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 10,
-            height: 10,
+            width: 12,
+            height: 12,
             child: isSyncing
                 ? CircularProgressIndicator(
                     strokeWidth: 2,
@@ -519,7 +471,7 @@ class EmptyAlunosState extends StatelessWidget {
           const SizedBox(height: AppTheme.spacingXs),
           Text(
             hasBusca
-                ? 'Tente buscar por outro nome ou telefone.'
+                ? 'Tente buscar por nome, matrícula, telefone ou observação.'
                 : 'Ajuste os filtros para ver outros alunos.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(
@@ -529,6 +481,7 @@ class EmptyAlunosState extends StatelessWidget {
           const SizedBox(height: AppTheme.spacingMd),
           OutlinedButton.icon(
             onPressed: onResetBusca,
+            style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
             icon: const Icon(Icons.refresh_rounded),
             label: const Text('Limpar busca e filtros'),
           ),
@@ -553,12 +506,13 @@ class EmptyAlunosState extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.spacingXs),
         Text(
-          'Toque em + Novo aluno para come\u00e7ar',
+          'Toque em + Novo aluno para começar',
           style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: AppTheme.spacingMd),
         FilledButton.icon(
           onPressed: onAdd,
+          style: FilledButton.styleFrom(shape: const StadiumBorder()),
           icon: const Icon(Icons.add_rounded),
           label: const Text('Adicionar primeiro aluno'),
         ),

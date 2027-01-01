@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/whatsapp_icon.dart';
 import '../controllers/auth_controller.dart';
 import '../models/auth_access_state.dart';
 import '../providers/auth_providers.dart';
@@ -88,6 +88,84 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
+  Future<void> _openForgotPasswordDialog() async {
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final dialogFormKey = GlobalKey<FormState>();
+
+    final confirmedEmail = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          ),
+          title: const Text('Recuperar senha'),
+          content: Form(
+            key: dialogFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Informe o email da sua academia para receber o link de redefinição de senha.',
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: resetEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    hintText: 'seuemail@exemplo.com',
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'Informe seu email.';
+                    if (!_emailRegex.hasMatch(email)) return 'Email invalido.';
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () {
+                if (dialogFormKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogCtx).pop(resetEmailController.text.trim());
+                }
+              },
+              child: const Text('Enviar link'),
+            ),
+          ],
+        );
+      },
+    );
+    resetEmailController.dispose();
+
+    if (confirmedEmail == null || !mounted) return;
+    await ref
+        .read(authControllerProvider.notifier)
+        .sendPasswordResetEmail(confirmedEmail);
+    if (!mounted) return;
+    final currentState = ref.read(authControllerProvider);
+    if (!currentState.hasError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Link de redefinição enviado para $confirmedEmail.',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authAction = ref.watch(authControllerProvider);
@@ -101,13 +179,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         final message = next.error.toString();
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Falha no login: $message')));
+        ).showSnackBar(SnackBar(content: Text('Falha: $message')));
       }
     });
     ref.listen(authAccessStateProvider, (previous, next) {
       final access = next.asData?.value;
       if (access?.status == AuthAccessStatus.authorized) {
-        context.go('/');
+        String? from;
+        try {
+          from = GoRouterState.of(context).uri.queryParameters['from'];
+        } catch (_) {
+          from = null;
+        }
+        final target =
+            (from != null &&
+                from.startsWith('/') &&
+                !from.startsWith('/login'))
+            ? from
+            : '/';
+        context.go(target);
       }
     });
 
@@ -163,6 +253,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       child: Image.asset(
                         logoPath,
                         fit: BoxFit.contain,
+                        cacheWidth: 164,
                         semanticLabel: 'Logo GymPix',
                       ),
                     ),
@@ -422,8 +513,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           ],
                                         ),
                                       ),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: authAction.isLoading
+                                              ? null
+                                              : _openForgotPasswordDialog,
+                                          child: const Text(
+                                            'Esqueci minha senha?',
+                                          ),
+                                        ),
+                                      ),
                                       const SizedBox(
-                                        height: AppTheme.spacingLg,
+                                        height: AppTheme.spacingSm,
                                       ),
                                       SizedBox(
                                         height: 48,
@@ -436,7 +538,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                             foregroundColor: buttonForeground,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(14),
                                             ),
                                           ),
                                           child: authAction.isLoading
@@ -482,17 +584,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             height: 44,
                             child: OutlinedButton.icon(
                               onPressed: _openWhatsAppContact,
-                              icon: const FaIcon(
-                                FontAwesomeIcons.whatsapp,
-                                size: 18,
-                                color: Color(0xFF25D366),
-                              ),
+                              icon: const WhatsAppIcon(size: 18),
                               label: const Text(
                                 'Entrar em contato no WhatsApp',
                               ),
                               style: OutlinedButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
                             ),

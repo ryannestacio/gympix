@@ -50,21 +50,47 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
   Aluno? _lastAluno;
   PagamentoMensal? _lastPagamento;
 
+  ProviderSubscription<AsyncValue<String?>>? _gymNameSub;
+
   @override
   void initState() {
     super.initState();
-    _initLogo();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _gymNameSub = ref.listenManual<AsyncValue<String?>>(
+        tenantNameStreamProvider,
+        (_, next) => _scheduleGenerationIfChanged(next.value ?? 'GymPix'),
+        fireImmediately: true,
+      );
+    });
   }
 
-  Future<void> _initLogo() async {
-    try {
-      final img = await _loadLogo();
-      if (mounted) {
-        setState(() {
-          _logoImage = img;
-        });
-      }
-    } catch (_) {}
+  @override
+  void didUpdateWidget(covariant ReceiptDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.aluno != widget.aluno ||
+        oldWidget.pagamento != widget.pagamento) {
+      final gymName = ref.read(tenantNameStreamProvider).value ?? 'GymPix';
+      _scheduleGenerationIfChanged(gymName);
+    }
+  }
+
+  @override
+  void dispose() {
+    _gymNameSub?.close();
+    super.dispose();
+  }
+
+  void _scheduleGenerationIfChanged(String gymName) {
+    if (_lastGymName == gymName &&
+        _lastAluno == widget.aluno &&
+        _lastPagamento == widget.pagamento) {
+      return;
+    }
+    _lastGymName = gymName;
+    _lastAluno = widget.aluno;
+    _lastPagamento = widget.pagamento;
+    _generateImage(gymName, widget.aluno, widget.pagamento);
   }
 
   Future<ui.Image> _loadLogo() async {
@@ -505,13 +531,6 @@ class _ReceiptDialogState extends ConsumerState<ReceiptDialog> {
   @override
   Widget build(BuildContext context) {
     final gymName = ref.watch(tenantNameStreamProvider).value ?? 'GymPix';
-    
-    if (_lastGymName != gymName || _lastAluno != widget.aluno || _lastPagamento != widget.pagamento) {
-      _lastGymName = gymName;
-      _lastAluno = widget.aluno;
-      _lastPagamento = widget.pagamento;
-      _generateImage(gymName, widget.aluno, widget.pagamento);
-    }
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

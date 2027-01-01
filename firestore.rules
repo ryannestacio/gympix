@@ -91,10 +91,9 @@ service cloud.firestore {
       allow update: if hasMemberTenantAccess(tenantId);
       allow delete: if false;
 
-      // Cadastro de alunos do tenant.
+      // Cadastro de alunos do tenant (restrito aos membros autenticados da academia).
       match /alunos/{alunoId} {
-        allow get: if true;
-        allow list: if hasTenantAccess(tenantId) || (request.query.limit == 1);
+        allow get, list: if hasTenantAccess(tenantId);
         allow create, update: if hasTenantAccess(tenantId) &&
             incomingTenantFieldMatches(tenantId);
         allow delete: if false;
@@ -105,6 +104,15 @@ service cloud.firestore {
           allow create, update: if hasTenantAccess(tenantId);
           allow delete: if false;
         }
+      }
+
+      // Projeção pública sanitizada do Portal do Aluno (sem telefone, sem observação e apenas senhaHash).
+      match /portal_alunos/{matriculaKey} {
+        allow get: if true;
+        allow list: if hasTenantAccess(tenantId);
+        allow create, update: if hasTenantAccess(tenantId) &&
+            incomingTenantFieldMatches(tenantId);
+        allow delete: if hasTenantAccess(tenantId);
       }
 
       // Configuração do app/pix do tenant.

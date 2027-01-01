@@ -5,6 +5,7 @@ class FirestoreCollections {
   static const String userTenants = 'user_tenants';
   static const String tenants = 'tenants';
   static const String alunos = 'alunos';
+  static const String portalAlunos = 'portal_alunos';
   static const String config = 'config';
   static const String fechamentosMensais = 'fechamentos_mensais';
   static const String cobrancaEnvios = 'cobranca_envios';
@@ -29,6 +30,10 @@ class FirestorePaths {
 
   static String tenantAlunoDoc(String tenantId, String alunoId) {
     return '${tenantDoc(tenantId)}/${FirestoreCollections.alunos}/$alunoId';
+  }
+
+  static String tenantPortalAlunoDoc(String tenantId, String matriculaKey) {
+    return '${tenantDoc(tenantId)}/${FirestoreCollections.portalAlunos}/$matriculaKey';
   }
 
   static String tenantConfigDoc(String tenantId, String docId) {
@@ -85,6 +90,24 @@ class FirestoreRefs {
     String tenantId,
   ) {
     return tenantDoc(db, tenantId).collection(FirestoreCollections.alunos);
+  }
+
+  static CollectionReference<Map<String, dynamic>> tenantPortalAlunos(
+    FirebaseFirestore db,
+    String tenantId,
+  ) {
+    return tenantDoc(
+      db,
+      tenantId,
+    ).collection(FirestoreCollections.portalAlunos);
+  }
+
+  static DocumentReference<Map<String, dynamic>> tenantPortalAlunoDoc(
+    FirebaseFirestore db,
+    String tenantId,
+    String matriculaKey,
+  ) {
+    return tenantPortalAlunos(db, tenantId).doc(matriculaKey);
   }
 
   static DocumentReference<Map<String, dynamic>> tenantAlunoDoc(

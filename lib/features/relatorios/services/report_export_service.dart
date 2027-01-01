@@ -1,10 +1,13 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/utils/file_saver/file_saver.dart';
 import '../../alunos/models/aluno.dart';
 import '../models/competencia_report.dart';
 
@@ -655,6 +658,158 @@ class ReportExportService {
           ),
         ],
       ),
+    );
+  }
+
+  String buildCsvCompetencia(CompetenciaReportData report) {
+    final moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    final alunosOrdenados = [...report.alunosSnapshot]
+      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+
+    final buffer = StringBuffer('\uFEFF');
+    buffer.writeln('Competência;Aluno;Telefone;Dia Vencimento;Valor;Status;Pago em');
+    for (final a in alunosOrdenados) {
+      final pagoEm = a.pagoEm == null
+          ? ''
+          : DateFormat('dd/MM/yyyy').format(a.pagoEm!);
+      buffer.writeln(
+        [
+          _escapeCsv(report.competencia),
+          _escapeCsv(a.nome),
+          _escapeCsv(a.telefone),
+          a.diaVencimento.toString(),
+          _escapeCsv(moeda.format(a.valor)),
+          _escapeCsv(a.statusLabel),
+          _escapeCsv(pagoEm),
+        ].join(';'),
+      );
+    }
+    return buffer.toString();
+  }
+
+  Future<void> exportarCsvCompetencia(CompetenciaReportData report) async {
+    final csv = buildCsvCompetencia(report);
+    final bytes = Uint8List.fromList(utf8.encode(csv));
+    await _shareOrDownloadFile(
+      bytes: bytes,
+      fileName: 'relatorio_${report.competencia}.csv',
+      mimeType: 'text/csv',
+      fallbackText: 'Relatório mensal ${report.competencia} em CSV.',
+      subject: 'Relatório mensal ${report.competencia} (CSV)',
+    );
+  }
+
+  String buildCsvMensal(List<Aluno> alunos, {DateTime? referencia}) {
+    final mesReferencia = referencia ?? DateTime.now();
+    final competencia = Aluno.competenciaAtual(mesReferencia);
+    final moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    final alunosOrdenados = [...alunos]
+      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+
+    final buffer = StringBuffer('\uFEFF');
+    buffer.writeln(
+      'Competência;Matrícula;Aluno;Telefone;Dia Vencimento;Valor;Status;Pago em',
+    );
+    for (final aluno in alunosOrdenados) {
+      final p = aluno.pagamentoDoMes(mesReferencia);
+      final pagoEm = p.pagoEm == null
+          ? ''
+          : DateFormat('dd/MM/yyyy').format(p.pagoEm!);
+      buffer.writeln(
+        [
+          _escapeCsv(competencia),
+          _escapeCsv(aluno.matricula ?? ''),
+          _escapeCsv(aluno.nome),
+          _escapeCsv(aluno.telefone),
+          aluno.diaVencimento.toString(),
+          _escapeCsv(moeda.format(p.valor)),
+          _escapeCsv(p.statusLabel),
+          _escapeCsv(pagoEm),
+        ].join(';'),
+      );
+    }
+    return buffer.toString();
+  }
+
+  Future<void> exportarCsvMensal(
+    List<Aluno> alunos, {
+    DateTime? referencia,
+  }) async {
+    final mesReferencia = referencia ?? DateTime.now();
+    final competencia = Aluno.competenciaAtual(mesReferencia);
+    final csv = buildCsvMensal(alunos, referencia: mesReferencia);
+    final bytes = Uint8List.fromList(utf8.encode(csv));
+    await _shareOrDownloadFile(
+      bytes: bytes,
+      fileName: 'relatorio_$competencia.csv',
+      mimeType: 'text/csv',
+      fallbackText: 'Relatório mensal $competencia em CSV.',
+      subject: 'Relatório mensal $competencia (CSV)',
+    );
+  }
+
+  String buildCsvCadastroGeral(List<Aluno> alunos) {
+    final moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    final alunosOrdenados = [...alunos]
+      ..sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+
+    final buffer = StringBuffer('\uFEFF');
+    buffer.writeln(
+      'Matrícula;Aluno;Telefone;Dia Vencimento;Mensalidade;Situação;Observação',
+    );
+    for (final aluno in alunosOrdenados) {
+      buffer.writeln(
+        [
+          _escapeCsv(aluno.matricula ?? ''),
+          _escapeCsv(aluno.nome),
+          _escapeCsv(aluno.telefone),
+          aluno.diaVencimento.toString(),
+          _escapeCsv(moeda.format(aluno.mensalidade)),
+          aluno.ativo ? 'Ativo' : 'Inativo',
+          _escapeCsv(aluno.observacao),
+        ].join(';'),
+      );
+    }
+    return buffer.toString();
+  }
+
+  Future<void> exportarCsvCadastroGeral(List<Aluno> alunos) async {
+    final csv = buildCsvCadastroGeral(alunos);
+    final bytes = Uint8List.fromList(utf8.encode(csv));
+    await _shareOrDownloadFile(
+      bytes: bytes,
+      fileName: 'cadastro_geral_alunos.csv',
+      mimeType: 'text/csv',
+      fallbackText: 'Ficha Cadastral Geral de Alunos em CSV.',
+      subject: 'Ficha Cadastral Geral de Alunos (CSV)',
+    );
+  }
+
+  String _escapeCsv(String value) {
+    final clean = value.replaceAll('\r', ' ').replaceAll('\n', ' ').trim();
+    if (clean.contains(';') || clean.contains('"')) {
+      return '"${clean.replaceAll('"', '""')}"';
+    }
+    return clean;
+  }
+
+  Future<void> _shareOrDownloadFile({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String fallbackText,
+    required String subject,
+  }) async {
+    if (kIsWeb) {
+      await saveAndDownloadFile(bytes, fileName);
+      return;
+    }
+    await _shareFile(
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+      fallbackText: fallbackText,
+      subject: subject,
     );
   }
 

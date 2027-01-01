@@ -98,6 +98,7 @@ class Aluno {
     this.pagoLegado,
     this.matricula,
     this.senha,
+    this.senhaHash,
     this.tenantId,
     this.hasPendingWrites = false,
   });
@@ -115,6 +116,7 @@ class Aluno {
   final bool? pagoLegado;
   final String? matricula;
   final String? senha;
+  final String? senhaHash;
   final String? tenantId;
   final bool hasPendingWrites;
 
@@ -328,6 +330,7 @@ class Aluno {
     bool? pagoLegado,
     String? matricula,
     String? senha,
+    String? senhaHash,
     String? tenantId,
     bool? hasPendingWrites,
   }) {
@@ -345,6 +348,7 @@ class Aluno {
       pagoLegado: pagoLegado ?? this.pagoLegado,
       matricula: matricula ?? this.matricula,
       senha: senha ?? this.senha,
+      senhaHash: senhaHash ?? this.senhaHash,
       tenantId: tenantId ?? this.tenantId,
       hasPendingWrites: hasPendingWrites ?? this.hasPendingWrites,
     );
@@ -367,6 +371,7 @@ class Aluno {
         other.pagoLegado != pagoLegado ||
         other.matricula != matricula ||
         other.senha != senha ||
+        other.senhaHash != senhaHash ||
         other.tenantId != tenantId ||
         other.hasPendingWrites != hasPendingWrites) {
       return false;
@@ -395,6 +400,7 @@ class Aluno {
       pagoLegado.hashCode ^
       matricula.hashCode ^
       senha.hashCode ^
+      senhaHash.hashCode ^
       tenantId.hashCode ^
       hasPendingWrites.hashCode;
 

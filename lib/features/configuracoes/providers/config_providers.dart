@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart' show StreamProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/domain/inadimplencia_config.dart';
@@ -46,3 +47,7 @@ Stream<String?> tenantSlugStream(Ref ref) {
 Stream<String?> tenantNameStream(Ref ref) {
   return ref.watch(configRepositoryProvider).watchTenantName();
 }
+
+final tenantWhatsappStreamProvider = StreamProvider.autoDispose<String?>((ref) {
+  return ref.watch(configRepositoryProvider).watchTenantWhatsapp();
+});

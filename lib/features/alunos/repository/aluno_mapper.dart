@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/constants/firestore_fields.dart';
+import '../../../core/utils/password_hasher.dart';
 import '../models/aluno.dart';
 
 /// Converte [Aluno] e [PagamentoMensal] para/de documentos do Firestore.
@@ -33,7 +34,7 @@ class AlunoMapper {
 
   /// Converte os campos editaveis de um [Aluno] em mapa para update.
   static Map<String, Object?> toFirestoreUpdate(Aluno aluno) {
-    return {
+    final map = <String, Object?>{
       'nome': aluno.nome,
       'telefone': aluno.telefone,
       'observacao': aluno.observacao,
@@ -41,6 +42,57 @@ class AlunoMapper {
       'mensalidade': aluno.mensalidade,
       'matricula': aluno.matricula,
       'senha': aluno.senha,
+      FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (aluno.senhaHash != null && aluno.senhaHash!.trim().isNotEmpty) {
+      map['senhaHash'] = aluno.senhaHash!.trim();
+    }
+    return map;
+  }
+
+  /// Projeção pública sanitizada para `tenants/{tenantId}/portal_alunos/{matricula}`.
+  /// Omite deliberadamente `telefone`, `observacao` e `senha` em texto puro.
+  static Map<String, Object?>? toPortalFirestore(
+    Aluno aluno, {
+    required String tenantId,
+  }) {
+    final matricula = aluno.matricula?.trim() ?? '';
+    if (matricula.isEmpty) return null;
+
+    final rawSenha = (aluno.senha ?? '').trim().isEmpty
+        ? matricula
+        : aluno.senha!.trim();
+    final senhaHash = (aluno.senhaHash ?? '').trim().isNotEmpty
+        ? aluno.senhaHash!.trim()
+        : (PasswordHasher.isHashed(rawSenha)
+              ? rawSenha
+              : PasswordHasher.hashPortalPassword(
+                  tenantId: tenantId,
+                  matricula: matricula,
+                  senha: rawSenha,
+                ));
+
+    return {
+      'alunoId': aluno.id,
+      FirestoreFields.tenantId: tenantId,
+      FirestoreFields.docType: FirestoreDocTypes.portalAluno,
+      'nome': aluno.nome,
+      'matricula': matricula,
+      'senhaHash': senhaHash,
+      'diaVencimento': aluno.diaVencimento,
+      'mensalidade': aluno.mensalidade,
+      FirestoreFields.ativo: aluno.ativo,
+      FirestoreFields.status: aluno.ativo
+          ? FirestoreStatus.ativo
+          : FirestoreStatus.arquivado,
+      'criadoEm': Timestamp.fromDate(aluno.criadoEm),
+      'arquivadoEm': aluno.arquivadoEm == null
+          ? null
+          : Timestamp.fromDate(aluno.arquivadoEm!),
+      'pagamentos': {
+        for (final entry in aluno.pagamentos.entries)
+          entry.key: _pagamentoPortalToMap(entry.value),
+      },
       FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
     };
   }
@@ -57,8 +109,14 @@ class AlunoMapper {
     final matricula = matriculaRaw is String ? matriculaRaw.trim() : null;
     final senhaRaw = data['senha'];
     final senha = senhaRaw is String ? senhaRaw : null;
+    final senhaHashRaw = data['senhaHash'];
+    final senhaHash = senhaHashRaw is String ? senhaHashRaw.trim() : null;
     final tenantIdRaw = data[FirestoreFields.tenantId];
     final tenantId = tenantIdRaw is String ? tenantIdRaw : null;
+    final resolvedId = (data['alunoId'] is String &&
+            (data['alunoId'] as String).trim().isNotEmpty)
+        ? (data['alunoId'] as String).trim()
+        : doc.id;
 
     final pagamentos = <String, PagamentoMensal>{};
     final rawPagamentos = data['pagamentos'];
@@ -87,7 +145,7 @@ class AlunoMapper {
     final ativoFromFlag = data[FirestoreFields.ativo];
     final ativoFromStatus = _statusToAtivo(status);
     return Aluno(
-      id: doc.id,
+      id: resolvedId,
       nome: (data['nome'] ?? '') as String,
       telefone: (data['telefone'] ?? '') as String,
       observacao: ((data['observacao'] ?? '') as String).trim(),
@@ -100,6 +158,7 @@ class AlunoMapper {
       pagoLegado: data['pago'] as bool?,
       matricula: matricula,
       senha: senha,
+      senhaHash: senhaHash,
       tenantId: tenantId,
       hasPendingWrites: doc.metadata.hasPendingWrites,
     );
@@ -110,6 +169,16 @@ class AlunoMapper {
   /// Converte [PagamentoMensal] em mapa para Firestore.
   static Map<String, Object?> pagamentoToFirestore(PagamentoMensal p) {
     return _pagamentoToMap(p);
+  }
+
+  static Map<String, Object?> _pagamentoPortalToMap(PagamentoMensal p) {
+    return {
+      'competencia': p.competencia,
+      'valor': p.valor,
+      'status': p.status.name,
+      'diaVencimento': p.diaVencimento,
+      'pagoEm': p.pagoEm == null ? null : Timestamp.fromDate(p.pagoEm!),
+    };
   }
 
   static Map<String, Object?> _pagamentoToMap(PagamentoMensal p) {

@@ -34,21 +34,59 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
   Aluno? _lastAluno;
   String? _lastPortalLink;
 
+  ProviderSubscription<Aluno?>? _alunoSub;
+  ProviderSubscription<AsyncValue<String?>>? _gymNameSub;
+  ProviderSubscription<AsyncValue<String?>>? _slugSub;
+
   @override
   void initState() {
     super.initState();
-    _initLogo();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _alunoSub = ref.listenManual<Aluno?>(
+        alunoProvider(widget.alunoId),
+        (_, _) => _syncGeneration(),
+      );
+      _gymNameSub = ref.listenManual<AsyncValue<String?>>(
+        tenantNameStreamProvider,
+        (_, _) => _syncGeneration(),
+      );
+      _slugSub = ref.listenManual<AsyncValue<String?>>(
+        tenantSlugStreamProvider,
+        (_, _) => _syncGeneration(),
+        fireImmediately: true,
+      );
+    });
   }
 
-  Future<void> _initLogo() async {
-    try {
-      final img = await _loadLogo();
-      if (mounted) {
-        setState(() {
-          _logoImage = img;
-        });
-      }
-    } catch (_) {}
+  @override
+  void dispose() {
+    _alunoSub?.close();
+    _gymNameSub?.close();
+    _slugSub?.close();
+    super.dispose();
+  }
+
+  void _syncGeneration() {
+    if (!mounted) return;
+    final aluno = ref.read(alunoProvider(widget.alunoId));
+    if (aluno == null) return;
+    final gymName =
+        ref.read(tenantNameStreamProvider).value ?? 'GymPix Academia';
+    final slug = ref.read(tenantSlugStreamProvider).value ?? '';
+    final portalLink = slug.isNotEmpty
+        ? 'https://gympixapp.web.app/portal?tenant=$slug'
+        : 'https://gympixapp.web.app/portal';
+
+    if (aluno == _lastAluno &&
+        gymName == _lastGymName &&
+        portalLink == _lastPortalLink) {
+      return;
+    }
+    _lastAluno = aluno;
+    _lastGymName = gymName;
+    _lastPortalLink = portalLink;
+    _generateImage(gymName, aluno, portalLink);
   }
 
   Future<ui.Image> _loadLogo() async {
@@ -442,14 +480,6 @@ class _AlunoIdCardDialogState extends ConsumerState<AlunoIdCardDialog> {
     final portalLink = slug.isNotEmpty 
         ? 'https://gympixapp.web.app/portal?tenant=$slug'
         : 'https://gympixapp.web.app/portal';
-
-    // Trigger image generation reactively if properties change
-    if (aluno != _lastAluno || gymName != _lastGymName || portalLink != _lastPortalLink || _logoImage == null) {
-      _lastAluno = aluno;
-      _lastGymName = gymName;
-      _lastPortalLink = portalLink;
-      Future.microtask(() => _generateImage(gymName, aluno, portalLink));
-    }
 
     return Dialog(
       shape: RoundedRectangleBorder(

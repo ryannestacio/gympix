@@ -37,17 +37,32 @@ GoRouter appRouter(Ref ref) {
       final access = accessAsync.asData?.value;
       final isResolving = accessAsync.isLoading && access == null;
 
+      // Mantém a rota atual enquanto a sessão inicial está sendo resolvida
+      // (SessionGate exibe o estado de carregamento sem piscar /login).
       if (isResolving) {
-        return isLogin ? null : '/login';
+        return null;
       }
 
       final currentAccess = access ?? const AuthAccessState.loading();
+      final fromParam = state.uri.queryParameters['from'];
+      final targetAfterAuth =
+          (fromParam != null &&
+              fromParam.startsWith('/') &&
+              !fromParam.startsWith('/login'))
+          ? fromParam
+          : appHomePath;
+
       return switch (currentAccess.status) {
-        AuthAccessStatus.loading => isLogin ? null : '/login',
-        AuthAccessStatus.unauthenticated => isLogin ? null : '/login',
+        AuthAccessStatus.loading => null,
+        AuthAccessStatus.unauthenticated =>
+          isLogin
+              ? null
+              : (location == appHomePath
+                    ? '/login'
+                    : '/login?from=${Uri.encodeComponent(state.uri.toString())}'),
         AuthAccessStatus.unauthorized => isDenied ? null : '/access-denied',
         AuthAccessStatus.authorized =>
-          (isLogin || isDenied) ? appHomePath : null,
+          (isLogin || isDenied) ? targetAfterAuth : null,
       };
     },
     routes: [

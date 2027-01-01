@@ -102,6 +102,25 @@ class ConfigRepository {
     });
   }
 
+  Stream<String?> watchTenantWhatsapp() {
+    return _db.collection('tenants').doc(_tenantId).snapshots().map((doc) {
+      final data = doc.data();
+      final phone = data?['whatsappContato'];
+      if (phone is String && phone.trim().isNotEmpty) return phone.trim();
+      return null;
+    });
+  }
+
+  Future<void> setTenantWhatsapp(String whatsapp) async {
+    final cleaned = whatsapp.trim();
+    await _retryPolicy.execute(() async {
+      await _db.collection('tenants').doc(_tenantId).update({
+        'whatsappContato': cleaned.isEmpty ? null : cleaned,
+        FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
   Stream<double?> watchDefaultMensalidade() {
     return _appDoc.snapshots().map((doc) {
       final data = doc.data();

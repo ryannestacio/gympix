@@ -86,6 +86,13 @@ class AlunosRepositoryWriteAdapter implements AlunosWriteRepository {
   Future<void> updateAluno(Aluno aluno) {
     return _repository.updateAluno(aluno);
   }
+
+  Future<void> updateAlunoWithPrevious(
+    Aluno aluno, {
+    String? previousMatricula,
+  }) {
+    return _repository.updateAluno(aluno, previousMatricula: previousMatricula);
+  }
 }
 
 class SalvarAlunoUseCase {
@@ -124,7 +131,15 @@ class SalvarAlunoUseCase {
     final mensalidadeMudou = input.mensalidade != original.mensalidade;
     final vencimentoMudou = input.diaVencimento != original.diaVencimento;
 
-    await _repository.updateAluno(atualizado);
+    final repo = _repository;
+    if (repo is AlunosRepositoryWriteAdapter) {
+      await repo.updateAlunoWithPrevious(
+        atualizado,
+        previousMatricula: original.matricula,
+      );
+    } else {
+      await repo.updateAluno(atualizado);
+    }
 
     if (input.pago != original.pago) {
       await _repository.setPago(aluno: atualizado, pago: input.pago);
